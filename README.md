@@ -76,7 +76,8 @@ npm run gen:audio  # (선택) 듣기 대체 음원 재생성 — espeak-ng, ffmp
 
 ### 배포
 - **Vercel / Netlify**: 빌드 명령 `npm run build`, 출력 디렉터리 `dist`.
-- **GitHub Pages**: `vite.config.ts`의 `base`가 기본 `./`(상대 경로)이고 해시 라우팅을 써서 하위 경로에서도 새로고침이 동작한다. `dist/`를 gh-pages 브랜치에 올리면 된다.
+- **GitHub Pages (자동)**: `main`에 push하면 `.github/workflows/deploy.yml`이 검수(`validate`) → 빌드 → Pages 배포를 실행한다. 저장소 Settings → Pages → Source를 **GitHub Actions**로 한 번 설정해야 한다.
+- **GitHub Pages (수동)**: `vite.config.ts`의 `base`가 기본 `./`(상대 경로)이고 해시 라우팅을 써서 하위 경로에서도 새로고침이 동작한다. `dist/`를 gh-pages 브랜치에 올리면 된다.
 
 ### 유료 API·키·서버
 없음. 런타임 LLM 호출 없음. 사용자 데이터는 브라우저 LocalStorage(`b2sprint:v1`)에만 저장된다.
