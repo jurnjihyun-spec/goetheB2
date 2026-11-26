@@ -5,7 +5,7 @@ import { useAppState } from '../lib/storage'
 import { navigate } from '../lib/router'
 import { RefButton } from '../components/Evidence'
 import { useShowEvidence } from '../lib/ab'
-import { STRATEGIES } from '../data/strategies'
+import { STRATEGY_PLAIN } from '../data/howto'
 import LesenExam from '../components/LesenExam'
 import HoerenExam from '../components/HoerenExam'
 import type { LesenSet, HoerenSet } from '../data/practice/types'
@@ -19,9 +19,8 @@ export default function Practice() {
     <div>
       <header className="page-head">
         <div>
-          <div className="eyebrow">Übungsraum · 실전 연습</div>
-          <h1>Teil별 연습</h1>
-          <p>{meta.note} 실전 모드는 공식 권장 시간·재생 횟수를 따르고, 학습 모드는 시간 제한 없이 반복 재생과 스크립트를 쓸 수 있습니다.</p>
+          <h1>문제 풀기</h1>
+          <p>{meta.note} <b>실전처럼</b>은 시험과 같은 시간·재생 횟수로, <b>연습 모드</b>는 시간 제한 없이 다시 듣고 스크립트를 보며 풀어요.</p>
         </div>
         <div className="seg">
           <button className={mod === 'lesen' ? 'on' : ''} onClick={() => setMod('lesen')}>Lesen</button>
@@ -45,23 +44,24 @@ export default function Practice() {
                   {showEvidence && <> · {t.sourceIds.map((s) => <RefButton key={s} type="official" id={s} label="공식" />)}</>}
                 </div>
               </div>
-              <div>
-                <div className="xs" style={{ fontWeight: 700 }}>요구 능력</div>
+              <details className="why" style={{ marginTop: 0 }}>
+                <summary>이 유형 팁 · 자주 틀리는 이유</summary>
+                <div className="xs" style={{ fontWeight: 700, marginTop: 8 }}>필요한 능력</div>
                 <ul>{t.skills.map((s) => <li key={s}>{s}</li>)}</ul>
                 <div className="xs" style={{ fontWeight: 700, marginTop: 6 }}>자주 틀리는 이유</div>
                 <ul>{t.commonErrors.map((s) => <li key={s}>{s}</li>)}</ul>
-                <div className="xs" style={{ fontWeight: 700, marginTop: 6 }}>풀이 전략</div>
+                <div className="xs" style={{ fontWeight: 700, marginTop: 6 }}>도움 되는 공부법</div>
                 <div className="row" style={{ gap: 4, marginTop: 4 }}>
-                  {t.strategyIds.map((id) => <RefButton key={id} type="strategy" id={id} label={`${id} ${STRATEGIES.find((s) => s.id === id)?.name}`} />)}
+                  {t.strategyIds.map((id) => <RefButton key={id} type="strategy" id={id} label={STRATEGY_PLAIN[id]} />)}
                 </div>
                 {t.confidenceNote && <div className="xs muted" style={{ marginTop: 4 }}>{t.confidenceNote}</div>}
-              </div>
+              </details>
               <div className="teil-actions">
                 {sets.map((s) => (
                   <div key={s.id} className="stack-sm" style={{ marginTop: 0 }}>
-                    <div className="xs muted">세트 {s.id} · <span className="de">{s.title}</span></div>
-                    <button className="btn primary sm" onClick={() => navigate(`/practice/run/${s.id}?mode=exam`)}>실전 모드</button>
-                    <button className="btn sm" onClick={() => navigate(`/practice/run/${s.id}?mode=study`)}>학습 모드</button>
+                    <div className="xs muted">{s.title}</div>
+                    <button className="btn primary sm" onClick={() => navigate(`/practice/run/${s.id}?mode=exam`)}>실전처럼 풀기</button>
+                    <button className="btn sm" onClick={() => navigate(`/practice/run/${s.id}?mode=study`)}>연습 모드</button>
                   </div>
                 ))}
                 {last && <div className="xs muted num">최근 {last.correct}/{last.total} · {last.date.slice(5, 10)}</div>}
@@ -72,7 +72,7 @@ export default function Practice() {
       </div>
 
       <section style={{ marginTop: 36 }}>
-        <div className="section-head"><h2 className="section">전체 모의고사</h2><span className="meta">Teil 세트를 이어서 실전 조건으로</span></div>
+        <div className="section-head"><h2 className="section">모의고사 한 회 풀기</h2><span className="meta">모든 Teil을 실전처럼 이어서</span></div>
         <div className="tasks">
           {MOCK_EXAMS.filter((m) => m.module === mod).map((m) => (
             <div key={m.id} className="task" style={{ gridTemplateColumns: '1fr auto' }}>

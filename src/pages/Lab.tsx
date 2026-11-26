@@ -56,7 +56,7 @@ export default function Lab() {
           <tbody>
             <tr><td>날짜별 과업·순서·시간 (계획 내용)</td><td>동일</td><td>동일</td></tr>
             <tr><td>Teil 우선순위·시간 배분 표시</td><td>표시</td><td>표시</td></tr>
-            <tr><td>"왜 이 과업인가" 추천 이유</td><td>숨김</td><td>표시</td></tr>
+            <tr><td>"합격자들은 이렇게 했어요"·추천 이유</td><td>숨김</td><td>표시</td></tr>
             <tr><td>전략 근거 사례·공식 출처 링크</td><td>숨김</td><td>표시</td></tr>
             <tr><td>나와 비슷한 후기 · 근거 아카이브 메뉴</td><td>숨김</td><td>표시</td></tr>
           </tbody>

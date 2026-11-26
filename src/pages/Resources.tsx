@@ -11,9 +11,8 @@ export default function Resources() {
     <div>
       <header className="page-head">
         <div>
-          <div className="eyebrow">Materialien · 학습 자료</div>
-          <h1>학습 자료</h1>
-          <p>조사 중에 확인한 공식·공개 자료입니다. 무료로 확인되지 않은 자료는 무료로 표시하지 않았습니다. 가격은 확인 시점 기준이라 바뀔 수 있습니다.</p>
+          <h1>공부 자료</h1>
+          <p>공식 모의고사, 무료 듣기 자료, 교재를 모았어요. 무료인지 확인되지 않은 건 무료로 적지 않았고, 가격은 바뀔 수 있어요.</p>
         </div>
         <div className="seg">
           {(['all', 'lesen', 'hoeren'] as const).map((m) => (

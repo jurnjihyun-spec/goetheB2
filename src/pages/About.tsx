@@ -6,8 +6,7 @@ export default function About() {
     <div style={{ maxWidth: 820 }}>
       <header className="page-head" style={{ gridTemplateColumns: '1fr' }}>
         <div>
-          <div className="eyebrow">Methode · 이 서비스가 일하는 방식</div>
-          <h1>근거, 계획, 한계</h1>
+          <h1>이용 안내</h1>
         </div>
       </header>
       <div className="stack">

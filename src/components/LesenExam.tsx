@@ -149,7 +149,7 @@ export default function LesenExam({ sets, mode, taskId, title, totalMinutes }: {
     <div className="focus">
       <div className="focus-bar">
         <div className="title">
-          {title} <span className="tag" style={{ marginLeft: 6 }}>{mode === 'exam' ? '실전 모드' : '학습 모드'}</span>
+          {title} <span className="tag" style={{ marginLeft: 6 }}>{mode === 'exam' ? '실전처럼' : '연습 모드'}</span>
         </div>
         <div className={`timer${mode === 'exam' && remaining < 120 && !submitted ? ' warn' : ''}`} aria-live="off">
           {submitted ? fmt(elapsed) : mode === 'exam' ? fmt(remaining) : fmt(elapsed)}

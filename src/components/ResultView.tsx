@@ -90,7 +90,7 @@ export function ScoreHeader({ correct, total, durationSec, label, mode }: { corr
     <div className="result-head">
       <div className="big-score num">{correct}<small>/{total}</small></div>
       <div>
-        <div className="eyebrow">{label} · {mode === 'exam' ? '실전 모드' : '학습 모드'} · 풀이 시간 {Math.floor(durationSec / 60)}분 {durationSec % 60}초</div>
+        <div className="eyebrow">{label} · {mode === 'exam' ? '실전처럼' : '연습 모드'} · 풀이 시간 {Math.floor(durationSec / 60)}분 {durationSec % 60}초</div>
         <div style={{ marginTop: 6 }}>
           정답률 <b className="num">{Math.round(pct * 100)}%</b>
           {total === 30 && <> · 환산 <b className="num">{toPoints(correct)}</b>점 (합격 60점)</>}

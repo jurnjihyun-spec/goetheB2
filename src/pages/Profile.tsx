@@ -66,8 +66,7 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
     <div className="onb">
       <header className="page-head" style={{ gridTemplateColumns: '1fr' }}>
         <div>
-          <div className="eyebrow">{onboarding ? 'Willkommen · 처음 설정' : 'Profil'}</div>
-          <h1>{onboarding ? <>시험까지 남은 시간을<br /><em>가장 쓸모 있게.</em></> : '학습 프로필'}</h1>
+          <h1>{onboarding ? '시험 정보를 알려 주세요' : '내 정보'}</h1>
           <p>
             시험일·응시 영역·현재 점수를 알려 주면 시험 전날까지 날짜별 학습 과업을 만듭니다. 모르는 항목은 비워 두세요. 첫날 진단 과업으로 기록합니다.
             입력값은 이 브라우저에만 저장됩니다.
@@ -76,7 +75,7 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
       </header>
 
       <div className="onb-step">
-        <div className="n">01</div>
+        <div className="n">1. 시험과 공부 시간</div>
         <div className="form-grid">
           <label className="field">
             <span>시험 예정일</span>
@@ -128,7 +127,7 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
       </div>
 
       <div className="onb-step">
-        <div className="n">02</div>
+        <div className="n">2. 최근 모의고사 점수</div>
         <div className="stack-sm">
           <div>
             <h3>최근 모의고사 성적</h3>
@@ -171,7 +170,7 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
       </div>
 
       <div className="onb-step">
-        <div className="n">03</div>
+        <div className="n">3. 어려운 부분과 가진 자료</div>
         <div className="stack-sm">
           <h3>가장 어렵다고 느끼는 부분</h3>
           <div className="chips">
@@ -197,7 +196,7 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
       </div>
 
       <div className="onb-step">
-        <div className="n">04</div>
+        <div className="n">4. 완료</div>
         <div className="row">
           <button className="btn primary" disabled={invalid} onClick={submit}>{onboarding ? '학습 계획 만들기 →' : '저장하고 계획 다시 계산'}</button>
           {!onboarding && <button className="btn ghost" onClick={() => navigate('/')}>취소</button>}

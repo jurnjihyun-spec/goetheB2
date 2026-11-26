@@ -4,6 +4,7 @@ import { strategy, STRATEGIES } from '../data/strategies'
 import { OFFICIAL_SOURCES } from '../data/official'
 import { LANG_LABEL, SOURCE_LABEL, matchExperience, type Experience } from '../lib/matching'
 import { useAppState } from '../lib/storage'
+import { HEADLINES, STRATEGY_PLAIN, STRATEGY_EXAMPLES } from '../data/howto'
 
 type Target = { type: 'case' | 'strategy' | 'official'; id: string } | null
 let target: Target = null
@@ -56,7 +57,8 @@ export function ExperienceDetail({ e }: { e: Experience }) {
       <div className="eyebrow">
         {e.id} · {SOURCE_LABEL[e.sourceType]} · 원문 {LANG_LABEL[e.language]}
       </div>
-      <h2>{e.title}</h2>
+      <h2>{HEADLINES[e.id] ?? e.title}</h2>
+      <div className="small muted">원제: {e.title}</div>
       <div className="small muted">
         {e.author} · {e.platform} · 작성 <Val v={e.publishedAt} /> · 확인 {e.checkedAt}
       </div>
@@ -120,12 +122,18 @@ function StrategyDetail({ id }: { id: string }) {
   if (!s) return <p>전략을 찾을 수 없습니다.</p>
   return (
     <div>
-      <div className="eyebrow">학습 전략 {s.id} · {s.module === 'both' ? 'Lesen·Hören' : s.module === 'lesen' ? 'Lesen' : 'Hören'}</div>
-      <h2>{s.name}</h2>
+      <div className="eyebrow">공부법 · {s.module === 'both' ? 'Lesen·Hören' : s.module === 'lesen' ? 'Lesen' : 'Hören'}</div>
+      <h2>{STRATEGY_PLAIN[s.id] ?? s.name}</h2>
+      {(STRATEGY_EXAMPLES[s.id] ?? []).length > 0 && (
+        <div className="howto">
+          <div className="howto-title">합격자들은 이렇게 했어요</div>
+          <ul>{STRATEGY_EXAMPLES[s.id].map((x) => <li key={x.text}>“{x.text}” <span className="xs muted">— {x.caseId}</span></li>)}</ul>
+        </div>
+      )}
       <h3 style={{ marginTop: 18 }}>하는 방법</h3>
       <ol>{s.howTo.map((h) => <li key={h}>{h}</li>)}</ol>
       {s.officialBasis && <p className="small"><b>공식 근거</b> — {s.officialBasis}</p>}
-      <h3 style={{ marginTop: 18 }}>이 방법을 언급한 사례 ({s.mentionedBy.length}건)</h3>
+      <h3 style={{ marginTop: 18 }}>이 방법이 나온 후기 ({s.mentionedBy.length}개)</h3>
       <p className="small muted">언급 수는 "몇 명이 말했는가"일 뿐, 효과가 입증되었다는 뜻이 아닙니다.</p>
       <div className="stack-sm">
         {s.mentionedBy.map((cid) => {
@@ -133,7 +141,7 @@ function StrategyDetail({ id }: { id: string }) {
           return e ? (
             <div key={cid} className="spread" style={{ borderBottom: '1px solid var(--rule)', paddingBottom: 8 }}>
               <div>
-                <span className="exp-id">{cid}</span> <span className="small">{e.title}</span>
+                <span className="small" style={{ fontWeight: 600 }}>{HEADLINES[cid] ?? e.title}</span>
               </div>
               <RefButton type="case" id={cid} label="보기" />
             </div>
@@ -180,7 +188,7 @@ export function EvidenceDrawer() {
       <div className="scrim" onClick={() => openEvidence(null)} />
       <aside className="drawer" role="dialog" aria-modal="true" aria-label="근거 자료">
         <div className="spread" style={{ marginBottom: 8 }}>
-          <span className="eyebrow">근거 자료</span>
+          <span className="eyebrow">자세히 보기</span>
           <button className="btn sm" onClick={() => openEvidence(null)}>닫기</button>
         </div>
         {t.type === 'case' && (e ? <ExperienceDetail e={e} /> : <p>사례를 찾을 수 없습니다.</p>)}

@@ -1,33 +1,70 @@
 import { useState } from 'react'
 import type { PlanTask } from '../lib/planner'
-import { evidenceForTask } from '../lib/planner'
 import { setTask, useAppState, saveSnapshot } from '../lib/storage'
 import { navigate } from '../lib/router'
 import { useShowEvidence } from '../lib/ab'
 import { RefButton } from './Evidence'
-import { OFFICIAL_SOURCES } from '../data/official'
-
-const KIND: Record<PlanTask['kind'], string> = {
-  drill: '문제 풀이',
-  analysis: '분석·복습',
-  vocab: '어휘',
-  listening: '청취 훈련',
-  mock: '모의고사',
-  review: '오답 복습',
-  rest: '점검',
-}
+import { STRATEGY_EXAMPLES, STRATEGY_PLAIN } from '../data/howto'
 
 export function CheckIcon() {
   return (
-    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.4"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
+    <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="2.6"><path d="M3 8.5l3.2 3L13 4.5" /></svg>
   )
 }
 
-export function TaskCard({ task, dayTasks, compact = false }: { task: PlanTask; dayTasks: PlanTask[]; compact?: boolean }) {
+export function startTask(task: PlanTask, dayTasks: PlanTask[]) {
+  saveSnapshot(task.date, dayTasks)
+  const a = task.action
+  if (a.type === 'practice') navigate(`/practice/run/${a.setId}?mode=${a.mode}&task=${encodeURIComponent(task.id)}`)
+  else if (a.type === 'mock') navigate(`/practice/mock/${a.mockId}?task=${encodeURIComponent(task.id)}`)
+  else if (a.type === 'review') navigate('/review')
+  else if (a.type === 'external') window.open(a.url, '_blank', 'noopener')
+}
+
+export function startLabel(task: PlanTask): string | null {
+  const a = task.action
+  if (a.type === 'practice') return a.mode === 'exam' ? '문제 풀기' : '다시 풀기'
+  if (a.type === 'mock') return '모의고사 시작'
+  if (a.type === 'review') return '오답노트 열기'
+  if (a.type === 'external') return '자료 열기 ↗'
+  return null
+}
+
+export function moduleLabel(t: PlanTask): string {
+  const m = t.module === 'both' ? 'Lesen·Hören' : t.module === 'lesen' ? 'Lesen' : 'Hören'
+  return t.teil ? `${m} Teil ${t.teil}` : m
+}
+
+/** 합격자 사례 (전략 → 후기 인용) */
+export function HowTo({ task }: { task: PlanTask }) {
+  const examples = task.strategyIds.flatMap((id) => (STRATEGY_EXAMPLES[id] ?? []).map((e) => ({ ...e, sid: id })))
+  const seen = new Set<string>()
+  const picked = examples.filter((e) => (seen.has(e.text) ? false : (seen.add(e.text), true))).slice(0, 3)
+  if (!picked.length) return null
+  return (
+    <div className="howto">
+      <div className="howto-title">합격자들은 이렇게 했어요</div>
+      <ul>
+        {picked.map((e) => (
+          <li key={e.caseId + e.text}>
+            “{e.text}”
+            <div className="who">
+              {STRATEGY_PLAIN[e.sid]} · <RefButton type="case" id={e.caseId} label="후기 원문 보기" />
+            </div>
+          </li>
+        ))}
+      </ul>
+      <div className="why-text"><b>지금 이걸 하는 이유</b> · {task.reason}</div>
+    </div>
+  )
+}
+
+export function TaskCard({ task, dayTasks, isNext = false }: { task: PlanTask; dayTasks: PlanTask[]; isNext?: boolean; compact?: boolean }) {
   const state = useAppState()
   const log = state.tasks[task.id]
   const done = !!log?.done
   const showEvidence = useShowEvidence()
+  const [open, setOpen] = useState(false)
   const [openLog, setOpenLog] = useState(false)
 
   const toggle = () => {
@@ -35,74 +72,81 @@ export function TaskCard({ task, dayTasks, compact = false }: { task: PlanTask; 
     setTask(task.id, { title: task.title, done: !done, doneAt: !done ? new Date().toISOString() : undefined, minutes: log?.minutes ?? task.minutes })
     if (!done) setOpenLog(true)
   }
-
-  const start = () => {
-    saveSnapshot(task.date, dayTasks)
-    const a = task.action
-    if (a.type === 'practice') navigate(`/practice/run/${a.setId}?mode=${a.mode}&task=${encodeURIComponent(task.id)}`)
-    else if (a.type === 'mock') navigate(`/practice/mock/${a.mockId}?task=${encodeURIComponent(task.id)}`)
-    else if (a.type === 'review') navigate('/review')
-    else if (a.type === 'external') window.open(a.url, '_blank', 'noopener')
-  }
-
-  const startLabel =
-    task.action.type === 'practice' ? '학습 시작' : task.action.type === 'mock' ? '모의고사 시작' : task.action.type === 'review' ? '기록 열기' : task.action.type === 'external' ? `${task.action.label} ↗` : null
-
-  const ev = evidenceForTask(task)
-  const moduleLabel = task.module === 'both' ? 'Lesen·Hören' : task.module === 'lesen' ? 'Lesen' : 'Hören'
+  const label = startLabel(task)
 
   return (
-    <div className={`task${done ? ' done' : ''}`} data-task-id={task.id}>
+    <div className={`task${done ? ' done' : ''}${isNext && !done ? ' next' : ''}`} data-task-id={task.id}>
       <button className={`check${done ? ' on' : ''}`} onClick={toggle} aria-label={done ? '완료 취소' : '완료로 표시'} aria-pressed={done}>
         {done && <CheckIcon />}
       </button>
       <div>
         <div className="task-title">{task.title}</div>
         <div className="task-meta">
-          <span className="tag">{moduleLabel}{task.teil ? ` · Teil ${task.teil}` : ''}</span>
-          <span className="tag sage">{KIND[task.kind]}</span>
-          {task.action.type === 'self' && <span className="xs muted">{task.action.label}</span>}
+          <span>{moduleLabel(task)}</span>
+          <span>·</span>
+          <button className="task-toggle" onClick={() => setOpen((x) => !x)} aria-expanded={open}>
+            {open ? '접기 ▴' : showEvidence ? '방법 · 합격자 사례 ▾' : '하는 방법 ▾'}
+          </button>
         </div>
-        {!compact && (
-          <ol className="task-steps">
-            {task.steps.map((s) => <li key={s}>{s}</li>)}
-          </ol>
-        )}
-        {showEvidence && (
-          <details className="why">
-            <summary>왜 이 과업인가</summary>
-            <div style={{ marginTop: 6 }}>{task.reason}</div>
-            <div className="refs">
-              {ev.map((x) => (
-                <RefButton key={x.strategyId} type="strategy" id={x.strategyId} label={`${x.strategyId} ${x.name} · 사례 ${x.caseIds.length}건`} />
-              ))}
-              {task.officialIds.map((o) => (
-                <RefButton key={o} type="official" id={o} label={`공식: ${OFFICIAL_SOURCES.find((s) => s.id === o)?.title.split(' (')[0] ?? o}`} />
-              ))}
-            </div>
-            <div className="xs muted" style={{ marginTop: 6 }}>수험 후기는 참고 근거이며, 어떤 학습법도 합격을 보장하지 않습니다.</div>
-          </details>
+        {open && (
+          <div className="task-body">
+            <ol className="task-steps">
+              {task.steps.map((s) => <li key={s}>{s}</li>)}
+            </ol>
+            {showEvidence && <HowTo task={task} />}
+          </div>
         )}
         {(openLog || log?.result) && (
           <div className="task-log">
-            <label className="muted" htmlFor={`m-${task.id}`}>실제 소요(분)</label>
+            <label className="muted" htmlFor={`m-${task.id}`}>걸린 시간(분)</label>
             <input id={`m-${task.id}`} type="number" min={0} value={log?.minutes ?? task.minutes} onChange={(e) => setTask(task.id, { minutes: Number(e.target.value) })} />
-            <label className="muted" htmlFor={`r-${task.id}`}>학습 결과</label>
-            <input id={`r-${task.id}`} type="text" placeholder="예: 4/6 정답, Teil 2 연결어 놓침" value={log?.result ?? ''} onChange={(e) => setTask(task.id, { result: e.target.value })} />
+            <label className="muted" htmlFor={`r-${task.id}`}>메모</label>
+            <input id={`r-${task.id}`} type="text" placeholder="예: 4/6, 연결어 놓침" value={log?.result ?? ''} onChange={(e) => setTask(task.id, { result: e.target.value })} />
           </div>
         )}
       </div>
       <div className="task-side">
         <span className="task-min">{task.minutes}분</span>
-        {startLabel && (
-          <button className={`btn sm ${done ? '' : 'primary'}`} onClick={start}>
-            {startLabel}
-          </button>
-        )}
-        {!openLog && !log?.result && done && (
-          <button className="btn ghost sm" onClick={() => setOpenLog(true)}>결과 기록</button>
+        {label && !done && (
+          <button className={`btn sm ${isNext ? 'primary' : ''}`} onClick={() => startTask(task, dayTasks)}>{label}</button>
         )}
       </div>
+    </div>
+  )
+}
+
+function groupKey(t: PlanTask): string {
+  if (t.id.includes(':diag:')) return '실력 확인'
+  if (t.kind === 'mock' || t.id.endsWith(':mockreview')) return '모의고사'
+  if (t.kind === 'review') return '오답 복습'
+  if (t.kind === 'rest') return '시험 전 마지막 확인'
+  return moduleLabel(t)
+}
+
+/** 같은 Teil 과업을 묶어서 보여 주는 목록 */
+export function TaskList({ tasks, nextId }: { tasks: PlanTask[]; nextId?: string }) {
+  const state = useAppState()
+  const groups: { key: string; items: PlanTask[] }[] = []
+  for (const t of tasks) {
+    const k = groupKey(t)
+    const g = groups.find((x) => x.key === k)
+    if (g) g.items.push(t)
+    else groups.push({ key: k, items: [t] })
+  }
+  return (
+    <div className="tasks">
+      {groups.map((g) => {
+        const done = g.items.filter((t) => state.tasks[t.id]?.done).length
+        return (
+          <div key={g.key}>
+            <div className="task-group">
+              <span>{g.key}</span>
+              <span className="muted num">{done}/{g.items.length} · {g.items.reduce((s, t) => s + t.minutes, 0)}분</span>
+            </div>
+            {g.items.map((t) => <TaskCard key={t.id} task={t} dayTasks={tasks} isNext={t.id === nextId} />)}
+          </div>
+        )
+      })}
     </div>
   )
 }

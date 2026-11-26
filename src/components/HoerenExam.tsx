@@ -193,7 +193,7 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
   return (
     <div className="focus">
       <div className="focus-bar">
-        <div className="title">{title} <span className="tag" style={{ marginLeft: 6 }}>{mode === 'exam' ? '실전 모드' : '학습 모드'}</span></div>
+        <div className="title">{title} <span className="tag" style={{ marginLeft: 6 }}>{mode === 'exam' ? '실전처럼' : '연습 모드'}</span></div>
         <div className="timer">{step && (step.type === 'read' || step.type === 'pause') ? `${countdown}s` : step?.type === 'play' ? `▶ ${step.n}/${step.of}` : ''}</div>
         <div className="row right" style={{ justifyContent: 'flex-end' }}>
           {!submitted ? <button className="btn primary sm" onClick={submit} disabled={mode === 'exam' && stepIdx >= 0 && !examDone && false}>채점하기</button> : <button className="btn sm" onClick={() => navigate('/practice')}>연습 목록</button>}

@@ -18,13 +18,13 @@ function hashQuery(): URLSearchParams {
   return new URLSearchParams(h.includes('?') ? h.split('?')[1] : '')
 }
 
-const NAV = [
-  { path: '/', label: '오늘', de: 'Heute' },
-  { path: '/plan', label: '계획', de: 'Lernplan' },
-  { path: '/practice', label: '연습', de: 'Übungen' },
-  { path: '/review', label: '기록', de: 'Fehlerheft' },
-  { path: '/evidence', label: '근거', de: 'Erfahrungen', evidence: true },
-  { path: '/resources', label: '자료', de: 'Materialien' },
+const NAV: { path: string; label: string; short?: string; evidence?: boolean }[] = [
+  { path: '/', label: '오늘 공부', short: '오늘' },
+  { path: '/plan', label: '공부 계획', short: '계획' },
+  { path: '/practice', label: '문제 풀기', short: '문제' },
+  { path: '/review', label: '오답노트' },
+  { path: '/evidence', label: '합격 후기', short: '후기', evidence: true },
+  { path: '/resources', label: '자료' },
 ]
 
 export default function App() {
@@ -69,38 +69,20 @@ export default function App() {
 
   return (
     <div className="shell">
-      <aside className="sidebar">
-        <a className="brand" href="#/">
-          <div className="brand-mark">B2 <em>Sprint</em></div>
-          <div className="brand-sub">Goethe-Zertifikat B2 · Lesen / Hören</div>
-        </a>
-        {dleft != null && (
-          <div className="dday">
-            <span className="small">시험까지</span>
-            <b className="num">D-{dleft}</b>
+      <header className="topnav">
+        <div className="topnav-inner">
+          <a className="brand" href="#/"><span className="logo">B2</span>B2 Sprint</a>
+          <nav aria-label="주 메뉴">
+            {nav.map((n) => (
+              <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''}>{n.label}</a>
+            ))}
+          </nav>
+          <div className="right">
+            <a className="icon-link hide-m" href="#/about">이용 안내</a>
+            <a className="icon-link show-m" href="#/resources">자료</a>
+            <a className="icon-link" href="#/profile">내 정보</a>
+            {dleft != null && <span className="dday-pill">D-{dleft}</span>}
           </div>
-        )}
-        <nav className="nav" aria-label="주 메뉴">
-          {nav.map((n, i) => (
-            <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''}>
-              <span className="idx">{String(i + 1).padStart(2, '0')}</span>
-              <span className="lbl">{n.label}<small>{n.de}</small></span>
-            </a>
-          ))}
-        </nav>
-        <div className="sidebar-foot">
-          <a href="#/profile">프로필 · 데이터 관리</a>
-          <a href="#/about">방법과 한계</a>
-          <span>기록은 이 브라우저에만 저장됩니다.</span>
-        </div>
-      </aside>
-
-      <header className="topbar">
-        <a className="brand" href="#/"><div className="brand-mark">B2 <em>Sprint</em></div></a>
-        <div className="row" style={{ gap: 12 }}>
-          <a className="small" href="#/resources" style={{ textDecoration: 'none' }}>자료</a>
-          <a className="small" href="#/profile" style={{ textDecoration: 'none' }}>프로필</a>
-          {dleft != null && <span className="dd">D-<b className="num">{dleft}</b></span>}
         </div>
       </header>
 
@@ -108,7 +90,7 @@ export default function App() {
 
       <nav className="tabbar" aria-label="하단 메뉴">
         {nav.filter((n) => n.path !== '/resources').slice(0, 5).map((n) => (
-          <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''}>{n.label}</a>
+          <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''}>{n.short ?? n.label}</a>
         ))}
       </nav>
       <EvidenceDrawer />

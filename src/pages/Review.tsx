@@ -27,9 +27,8 @@ export default function Review() {
     <div>
       <header className="page-head">
         <div>
-          <div className="eyebrow">Fehlerheft · 오답 및 학습 기록</div>
-          <h1>기록</h1>
-          <p>문제를 풀면 자동으로 쌓입니다. 오답 원인은 스스로 판단해 고른 분류이며, 실제 능력을 진단한 결과가 아닙니다. 선택한 원인은 다음 계획의 과업 구성에 반영됩니다.</p>
+          <h1>오답노트</h1>
+          <p>푼 문제는 자동으로 쌓여요. 틀린 이유를 골라 두면 다음 계획이 거기에 맞게 바뀌어요. (내가 고른 이유일 뿐, 실력을 진단한 결과는 아니에요.)</p>
         </div>
       </header>
 
@@ -59,7 +58,7 @@ export default function Review() {
       <div className="cols cols-2-1" style={{ marginTop: 28 }}>
         <section>
           <div className="section-head">
-            <h2 className="section">오답노트</h2>
+            <h2 className="section">틀린 문제</h2>
             <div className="seg">
               <button className={filter === 'open' ? 'on' : ''} onClick={() => setFilter('open')}>미해결</button>
               <button className={filter === 'all' ? 'on' : ''} onClick={() => setFilter('all')}>전체</button>
@@ -105,7 +104,7 @@ export default function Review() {
                   </div>
                 </div>
                 <div>
-                  <div className="xs muted">오답 원인 (자기 보고)</div>
+                  <div className="xs muted">왜 틀렸나요?</div>
                   <div className="chips" style={{ marginTop: 4 }}>
                     {CAUSES[mod].map((c) => (
                       <button key={c} className={`chip ${n.causes.includes(c) ? 'on' : ''}`} style={{ fontSize: 12.5, padding: '2px 8px' }}
@@ -116,7 +115,7 @@ export default function Review() {
                   </div>
                   <textarea style={{ marginTop: 8 }} placeholder="메모 (예: koppeln = verbinden 몰랐음)" value={n.memo} onChange={(e) => updateWrongNote(n.itemId, { memo: e.target.value })} />
                   <label className="row small" style={{ marginTop: 6 }}>
-                    <input type="checkbox" checked={n.resolved} onChange={(e) => updateWrongNote(n.itemId, { resolved: e.target.checked })} /> 근거를 설명할 수 있음 → 해결
+                    <input type="checkbox" checked={n.resolved} onChange={(e) => updateWrongNote(n.itemId, { resolved: e.target.checked })} /> 이제 설명할 수 있어요 (해결)
                   </label>
                 </div>
               </div>
