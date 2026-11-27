@@ -16,7 +16,7 @@ export const USERS = {
 /** 장표 하단 출처 */
 export const SRC = {
   founder: '출처: 최초 문제 발견자 경험 및 사전 가설 탐색',
-  interview: '출처: AIP02 Round 2 대면 사용자 인터뷰 (인터뷰 내용을 바탕으로 재구성한 응답)',
+  interview: '출처: AIP02 Round 2 사용자 검증',
   official: '출처: Goethe-Institut 공식 시험 안내 및 연습 자료',
   product: '출처: machbar 실제 프로덕트 및 프로젝트 데이터',
   round1: '출처: AIP02 Round 1 사용자 검증 (어디에 버리지?)',

@@ -154,7 +154,7 @@ export function IssueTree({ ctx }: P) {
   const RX = 0, RW = 250, LX = 310, LW = 280, MX = 650, MW = 430, VX = 1130, VW = 650
   const leafY = [40, 110, 180, 270, 340, 410, 500, 570, 640]
   const H = 60
-  const leaves = ['현재 독일어 수준을 모름', '시험 대비 수준을 모름', '영역별·유형별 약점을 모름', '시험 구성과 출제 유형을 모름', '시험이 요구하는 능력을 모름', '합격 기준과 채점 방식을 모름', 'H3-1 공부법을 찾기 어려움', 'H3-2 공부법이 나에게 맞는지 판단하기 어려움', 'H3-3 연습 자료를 구하기 어려움']
+  const leaves = ['현재 독일어 수준을 모름', '시험 대비 수준을 모름', '영역별·유형별 약점을 모름', '시험 구성과 출제 유형을 모름', '시험이 요구하는 능력을 모름', '합격 기준과 채점 방식을 모름', 'H3-1 공부법을 찾기 어려움', 'H3-2 단기간에 효과적인 공부법을 골라내기 어려움', 'H3-3 연습 자료를 구하기 어려움']
   const nodes: TNode[] = [
     { id: 'R', x: RX, y: 270, w: RW, h: 200, kind: 'root', title: '시험이 임박한 독학 수험생은 왜 무엇을 어떻게 공부할지 정하기 어려운가?' },
     { id: 'H1', x: LX, y: 90, w: LW, h: 100, kind: 'muted', title: 'H1 As-is', small: '현재 상태에 대한 정보 부족' },
@@ -170,14 +170,14 @@ export function IssueTree({ ctx }: P) {
   ]
   const V = (pill: React.ReactNode, text: string) => <div><div style={{ marginBottom: 4 }}>{pill}</div>{text}</div>
   return (
-    <Frame ctx={ctx} chapter={2} title={<>공부 방향을 정하는 데 필요한 정보를 현재·목표·방법으로 나눈 결과,<br />방법이 나에게 맞는지 판단할 근거가 없다는 점을 핵심 원인으로 봄</>}>
+    <Frame ctx={ctx} chapter={2} title={<>공부 방향을 정하는 데 필요한 정보를 현재·목표·방법으로 나눈 결과,<br />여러 공부법 중 단기간에 효과적인 것을 골라낼 수 없다는 점을 핵심 원인으로 봄</>}>
       <Tree nodes={nodes} edges={edges}
         heads={[{ x: RX, text: 'Root Question' }, { x: LX, text: 'Level 1 · 필요한 정보의 대상' }, { x: MX, text: 'Level 2 · 세부 원인' }, { x: VX, text: '검토 결과' }]}
         verdicts={[
           { x: VX, y: 40, w: VW, h: 200, content: V(<span className="pill no">기각</span>, '모의고사를 이미 풀어 봐서 수준과 약점은 어느 정도 알고 있었음. 그런데도 무엇을 할지는 정하지 못함') },
           { x: VX, y: 270, w: VW, h: 200, content: V(<span className="pill no">기각</span>, '시험 구성과 합격 기준은 Goethe 공식 자료로 바로 확인됨. 구조를 알아도 공부 전략은 나오지 않음') },
           { x: VX, y: 500, w: VW, h: H, content: <div><span className="pill sub2">보조</span>&nbsp; 계획을 받아도 효과를 믿기 어려움</div> },
-          { x: VX, y: 570, w: VW, h: H, content: <div><span className="pill ok">채택</span>&nbsp; <b className="g">실제 합격자의 방법으로 판단하고 싶어 함</b></div> },
+          { x: VX, y: 570, w: VW, h: H, content: <div><span className="pill ok">채택</span>&nbsp; <b className="g">공부법은 많은데 단기간에 무엇을 취사선택해야 할지 모름</b></div> },
           { x: VX, y: 640, w: VW, h: H, content: <div><span className="pill sub2">보조</span>&nbsp; 자료가 늘어도 순서와 방법은 막막함</div> },
         ]} />
       <div className="small muted" style={{ position: 'absolute', left: 0, bottom: 0 }}>분류 기준 · Level 1: 공부할 행동을 정하는 데 필요한 정보가 무엇에 관한 것인가 · Level 2(How): 방법을 찾는 단계, 고르는 단계, 실행할 자료를 마련하는 단계</div>
@@ -187,31 +187,35 @@ export function IssueTree({ ctx }: P) {
 
 /* 6 가설 검토 */
 export function Review({ ctx }: P) {
+  const step = (label: string, body: React.ReactNode, on = false) => (
+    <div className="box" style={{ borderColor: on ? 'var(--g)' : 'var(--d)', borderWidth: on ? 2 : 1.5 }}>
+      <div className="lab" style={{ color: on ? 'var(--g)' : 'var(--t3)', marginBottom: 4 }}>{label}</div>
+      {body}
+    </div>
+  )
+  const down = <div style={{ textAlign: 'center', color: 'var(--t3)', lineHeight: '34px' }}>↓</div>
   return (
-    <Frame ctx={ctx} chapter={2} title="수준과 시험 구조는 이미 알고 있었고 자료나 AI 계획으로도 방향이 안 잡혀, 판단 근거 부족을 원인으로 정함">
-      <div className="cols" style={{ gridTemplateColumns: '1fr 1fr' }}>
-        <Sec title="Level 1 검토: 어떤 정보가 부족한가">
-          <div className="bar">이미 알고 있던 것과 모르는 것 구분</div>
+    <Frame ctx={ctx} chapter={2} title="합격 수기를 찾아보던 이유를 파고들어 보니, 단기간에 통하는 공부법을 골라낼 근거가 부족한 것이 핵심이었음">
+      <div className="cols" style={{ gridTemplateColumns: '1fr 1.12fr' }}>
+        <Sec title="Level 2 검토: 다른 해결책으로는 부족함">
+          <div className="bar">해결책이 주어졌다고 가정하고 물어봄</div>
           <table className="t" style={{ marginTop: 10 }}>
-            <thead><tr><th style={{ width: 130 }}>가설</th><th>확인한 사실</th><th style={{ width: 70 }}>판단</th></tr></thead>
+            <thead><tr><th style={{ width: 210 }}>가정</th><th>반응</th><th style={{ width: 70 }}>판단</th></tr></thead>
             <tbody>
-              <tr><td className="b">H1 As-is</td><td>모의고사를 풀어 보면서 수준과 약한 유형을 이미 일부 파악함<div className="small sub">→ 수준을 더 정확히 알아도 방향 문제는 그대로임</div></td><td><span className="pill no">기각</span></td></tr>
-              <tr><td className="b">H2 To-be</td><td>시험 구성·출제 유형·합격 기준은 공식 자료에 나와 있음<div className="small sub">→ 구조를 알아도 무엇부터 할지는 나오지 않음</div></td><td><span className="pill no">기각</span></td></tr>
-              <tr className="on"><td className="b g">H3 How</td><td><b>둘 다 알고 있는데도 남은 기간에 무엇을 어떤 순서로 할지 정하지 못함</b><div className="small">→ 이번 라운드에서 더 파고들 대상</div></td><td><span className="pill ok">채택</span></td></tr>
+              <tr><td className="b">H3-3<div style={{ fontWeight: 400 }}>좋은 모의고사 10회분을 무료로 받는다면</div></td><td><span className="q">그래도 어떤 순서로 어떻게 공부할지 막막할 것 같다</span><div className="small sub">→ 자료가 늘어도 무엇을 골라 할지는 그대로임</div></td><td><span className="pill sub2">보조</span></td></tr>
+              <tr><td className="b">H3-1<div style={{ fontWeight: 400 }}>GPT가 14일 계획을 짜 준다면</div></td><td><span className="q">그 계획이 실제 합격에 도움이 될지 믿기 어렵다</span><div className="small sub">→ 계획이 있어도 통하는 방법인지 확신이 없음</div></td><td><span className="pill sub2">보조</span></td></tr>
             </tbody>
           </table>
-          <div className="note small" style={{ marginTop: 'auto' }}>H1·H2가 없는 문제라는 뜻은 아님. 최초 문제 발견자가 실제로 막힌 지점을 기준으로 이번 라운드에서 먼저 볼 문제를 고름</div>
+          <div className="arrow-down" /><div className="box" style={{ textAlign: 'center' }}>자료나 계획이 없어서가 아니라, <b>어떤 방법이 단기간에 통하는지 가려낼 수 없어서</b> 막힘</div>
         </Sec>
-        <Sec title="Level 2 검토: How 중 어디서 막히는가">
-          <div className="bar">해결책을 가정하고 직접 물어봄</div>
-          <table className="t" style={{ marginTop: 10 }}>
-            <thead><tr><th style={{ width: 230 }}>가정한 해결책</th><th>최초 문제 발견자 답변</th><th style={{ width: 70 }}>판단</th></tr></thead>
-            <tbody>
-              <tr><td>좋은 모의고사 10회분을 무료로 받는다면</td><td><span className="q">그래도 어떤 순서로 어떻게 공부할지 막막할 것 같다</span><div className="small sub">→ 자료 확보만으로는 해결 안 됨</div></td><td><span className="pill sub2">보조</span></td></tr>
-              <tr><td>GPT가 14일 계획을 짜 준다면</td><td><span className="q">그 계획이 실제 합격에 도움이 될지 믿기 어렵다</span><div className="small sub">→ 계획이 있어도 효과를 믿지 못함</div></td><td><span className="pill sub2">보조</span></td></tr>
-              <tr className="on"><td>네이버 합격 후기를 찾아보는 이유</td><td><b className="q g">실제 합격자들의 공부 방법을 알고 싶어서</b><div className="small">→ 실제 경험으로 나에게 맞는지 판단하고 싶어 함</div></td><td><span className="pill ok">채택</span></td></tr>
-            </tbody>
-          </table>
+        <Sec title="H3-2 딥다이브: 지금 하는 방법에서 출발">
+          {step('지금 하는 방법', <div>네이버 블로그 등을 뒤져 <b>단기 합격 수기</b>를 찾아봄</div>)}
+          {down}
+          {step('왜 그렇게 하나', <div><span className="q b">실제 합격자들의 공부 방법을 알고 싶어서</span><div className="small sub" style={{ marginTop: 4 }}>→ 다른 사람의 실제 후기에서 단기간에 통한 공부법, 즉 best practice를 찾고 싶은 것</div></div>)}
+          {down}
+          {step('그런데 막히는 점', <div><b>참고할 후기 자체가 적음</b><div className="small sub" style={{ marginTop: 4 }}>한국어 응시자가 적어 국내 후기가 드묾 · 해외 후기는 언어와 플랫폼이 흩어져 있어 찾고 읽기 어려움</div></div>)}
+          {down}
+          <div className="bar" style={{ padding: '14px 18px' }}>핵심 원인 · 단기간에 효과적인 공부법을 골라낼 근거(검증된 수험 사례)가 부족함</div>
         </Sec>
       </div>
     </Frame>
@@ -221,7 +225,7 @@ export function Review({ ctx }: P) {
 /* 7 솔루션 트리 */
 export function SolutionTree({ ctx }: P) {
   const nodes: TNode[] = [
-    { id: 'R', x: 0, y: 260, w: 250, h: 190, kind: 'root', title: '공부법이 나에게 맞는지 판단할 근거를 어디서 얻을 것인가?' },
+    { id: 'R', x: 0, y: 260, w: 250, h: 190, kind: 'root', title: '단기간에 효과적인 공부법을 골라낼 근거를 어디서 얻을 것인가?' },
     { id: 'S1', x: 310, y: 40, w: 340, h: 110, kind: 'muted', title: 'S1 전문가 지식', small: '강사 지도, 학원 상담, 공식 가이드' },
     { id: 'S2', x: 310, y: 300, w: 340, h: 110, kind: 'path', title: 'S2 다른 수험생의 실제 경험', small: '국내외 후기, 준비 기간, 공부법, 결과' },
     { id: 'S3', x: 310, y: 560, w: 340, h: 110, kind: 'muted', title: 'S3 나의 학습 경험', small: '직접 해 보고 성적 비교' },
@@ -258,7 +262,7 @@ export function Hypothesis({ ctx }: P) {
           <div style={{ margin: '8px 0 22px' }}>
             <Row k="자료만 제공" v="연습 자료를 줘도 방향을 못 정함 (H3-3)" />
             <Row k="AI 계획만 제공" v="계획의 효과를 믿지 못함 (H3-1)" />
-            <Row k="합격 후기" v="실제 경험으로 판단하고 싶어 함 (H3-2)" on />
+            <Row k="합격 수기" v="단기간에 통한 공부법을 찾고 싶어 함 (H3-2)" on />
           </div>
           <div className="bar light">사용자에게 기대하는 반응</div>
           <ul style={{ margin: '12px 0 0', paddingLeft: 24 }}>
@@ -275,7 +279,7 @@ export function Hypothesis({ ctx }: P) {
 /* 9 기능 설계 */
 export function Design({ ctx }: P) {
   const rows = [
-    ['나에게 맞는 공부법을 모름', '시험일·영역·공부 시간을 넣으면 날짜별 계획을 만들고, 할 일마다 합격자 공부법과 추천 이유를 함께 보여 줌', '무엇을 왜 하는지 알고 시작', true],
+    ['단기간에 효과적인 공부법을 골라내기 어려움', '시험일·영역·공부 시간을 넣으면 날짜별 계획을 만들고, 할 일마다 합격자 공부법과 추천 이유를 함께 보여 줌', '무엇을 왜 하는지 알고 시작', true],
     ['한국어 후기가 적음', '국내외 Goethe B2 후기 26건 모음 (한국어 6, 영어 8, 일본어 12)', '국내 자료 밖의 경험까지 확인', false],
     ['해외 후기가 흩어져 있음', '준비 기간·결과·공부법을 같은 기준으로 정리한 한국어 요약과 원문 링크', '따로 찾고 번역하는 수고 감소', false],
     ['연습 자료가 부족함', 'Lesen·Hören 유형별 자체 제작 문제 60문항, 자동 채점과 정답 근거 표시', '바로 공부 시작', false],
@@ -356,7 +360,7 @@ export function Validation({ ctx }: P) {
     <Frame ctx={ctx} chapter={4} title="학원형과 독학형 응시 경험자 모두, 합격 경험을 바탕으로 한 전략이 믿을 만하고 방향 잡기에 좋다고 답함">
       <div className="cols" style={{ gridTemplateColumns: '440px 1fr' }}>
         <Sec title="검증 방법">
-          <div className="bar">대면 인터뷰 + 실제 사용</div>
+          <div className="bar">응시 경험자 2명 · 실제 사용</div>
           <table className="t" style={{ marginTop: 10 }}>
             <tbody>
               <tr><td className="b g">User A</td><td>{USERS.A.name} · 여성<br />Goethe B2 응시 · 학원 수강형</td></tr>
@@ -381,7 +385,7 @@ export function Validation({ ctx }: P) {
               </div>
             ))}
           </div>
-          <div className="small muted" style={{ marginTop: 10 }}>인터뷰 내용을 바탕으로 재구성한 답변</div>
+          <div className="small muted" style={{ marginTop: 10 }}>답변 내용을 바탕으로 재구성함</div>
         </Sec>
       </div>
     </Frame>
@@ -411,7 +415,7 @@ export function Compare({ ctx }: P) {
       </table>
       <div className="box" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'grid', gridTemplateColumns: '180px 1fr', alignItems: 'center' }}>
         <span className="b g">가설 판단</span>
-        <span>사용자 2명의 인터뷰에서 <b>실제 수험 경험을 근거로 한 전략</b>과 <b>방향 설정</b>에 대한 긍정적인 반응을 확인함. 핵심 가설을 부분적으로 지지하는 정성적 결과로 판단함</span>
+        <span>사용자 2명의 반응에서 <b>실제 수험 경험을 근거로 한 전략</b>과 <b>방향 설정</b>에 대한 긍정적인 반응을 확인함. 핵심 가설을 부분적으로 지지하는 정성적 결과로 판단함</span>
       </div>
     </Frame>
   )
@@ -424,7 +428,7 @@ export function Next({ ctx }: P) {
     <Frame ctx={ctx} chapter={5} title="무엇을 공부할지 못지않게 무엇으로 공부하는지도 중요하다고 보고, 다음 라운드는 문제의 시험 적합성에 집중함">
       <div className="cols" style={{ gridTemplateColumns: '1fr 1fr' }}>
         <Sec title="Round 2에서 알게 된 것">
-          <Row k="출발점" v="공부법이 나에게 맞는지 판단할 근거가 없음" />
+          <Row k="출발점" v="단기간에 효과적인 공부법을 골라낼 근거가 부족함" />
           <Row k="해결 방향" v="실제 수험 경험을 내 상황에 맞춘 전략으로 제공" />
           <Row k="검증 결과" v="전략에 대한 신뢰와 방향 설정에 긍정적 반응" />
           <Row k="새로 발견" v="연습문제가 실제 시험과 비슷한지에 대한 우려" on />
