@@ -26,6 +26,12 @@ jobs:
       - run: npm ci
       - run: npm run validate
       - run: npm run build
+      - name: Build presentation (AIP02 Round 2 deck)
+        run: |
+          cd presentation
+          npm ci
+          npm run build
+          cp -r dist ../dist/deck
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
