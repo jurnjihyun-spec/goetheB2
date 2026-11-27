@@ -8,13 +8,15 @@ function getPath(): string {
 }
 
 export function useRoute(): string {
-  return useSyncExternalStore(
+  // 쿼리(?mode=…)만 바뀌어도 다시 그리도록 해시 전체를 구독한다
+  useSyncExternalStore(
     (l) => {
       window.addEventListener('hashchange', l)
       return () => window.removeEventListener('hashchange', l)
     },
-    getPath,
+    () => window.location.hash,
   )
+  return getPath()
 }
 
 export function navigate(path: string) {
