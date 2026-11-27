@@ -70,7 +70,7 @@ export const STRATEGIES: Strategy[] = [
     counterpoints: [
       { caseId: 'EN-05', text: '키워드만 잡아서는 안 되고 화자의 말 전체를 따라가야 한다고 강조.' },
     ],
-    caution: '이 전략을 명시적으로 언급한 후기는 2건뿐이다. 다만 오답 원인을 기록하는 방식(B2 Sprint 오답노트)과 바로 연결되어 계획에 포함했다.',
+    caution: '이 전략을 명시적으로 언급한 후기는 2건뿐이다. 다만 오답 원인을 기록하는 방식(machbar 오답노트)과 바로 연결되어 계획에 포함했다.',
   },
   {
     id: 'S05',

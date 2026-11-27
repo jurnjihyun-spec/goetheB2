@@ -120,7 +120,7 @@ export const RESOURCES: Resource[] = [
     url: 'https://podnews.net/podcast/i1ehr', checkedAt: C, verification: 'search-index',
   },
   {
-    id: 'R-EXP-ARCHIVE', title: 'B2 Sprint 수험 경험 아카이브', provider: 'B2 Sprint',
+    id: 'R-EXP-ARCHIVE', title: 'machbar 수험 경험 아카이브', provider: 'machbar',
     category: 'experience', modules: ['lesen', 'hoeren'], price: 'free', language: '한국어 요약',
     howToUse: '국내외 수험 후기 26건을 같은 기준으로 정리한 아카이브. 원문 링크 포함.',
     url: '#/evidence', checkedAt: C, verification: 'search-index',

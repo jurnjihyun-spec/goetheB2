@@ -1,6 +1,6 @@
 import type { LesenSet } from './types'
 
-// B2 Sprint 자체 제작 비공식 연습문제 (AI 제작). Goethe-Institut 기출이 아니다.
+// machbar 자체 제작 비공식 연습문제 (AI 제작). Goethe-Institut 기출이 아니다.
 // 형식은 공식 Modellsatz(2019 개정 이후)의 Teil 구성을 참고했다.
 
 export const LESEN_SETS: LesenSet[] = [

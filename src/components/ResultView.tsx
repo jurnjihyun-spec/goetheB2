@@ -33,7 +33,7 @@ export function ItemExplanation({ set, item, chosen }: { set: PracticeSet; item:
   const wrongReason = chosen && chosen !== item.answer ? item.distractors?.[chosen] : undefined
   return (
     <div className="explain">
-      <div><b>정답 {item.answer.toUpperCase()}</b> — <span className="de">{optText(item.answer)}</span></div>
+      <div><b>정답 {item.answer.toUpperCase()}</b> · <span className="de">{optText(item.answer)}</span></div>
       <div style={{ marginTop: 6 }}>{item.explanation}</div>
       <div className="xs muted" style={{ marginTop: 8 }}>근거 문장</div>
       {item.evidence.map((ev) => (
@@ -42,7 +42,7 @@ export function ItemExplanation({ set, item, chosen }: { set: PracticeSet; item:
       {chosen && chosen !== item.answer && (
         <div style={{ marginTop: 8 }}>
           <b style={{ color: 'var(--err)' }}>내 답 {chosen.toUpperCase()}</b>{' '}
-          {wrongReason ? `— ${wrongReason}` : '— 지문에 이 선택지를 뒷받침하는 문장이 없습니다. 위 근거 문장과 비교해 보세요.'}
+          {wrongReason ? `· ${wrongReason}` : '· 지문에 이 선택지를 뒷받침하는 문장이 없습니다. 위 근거 문장과 비교해 보세요.'}
         </div>
       )}
       {item.distractors && Object.keys(item.distractors).filter((k) => k !== chosen).length > 0 && (
@@ -124,7 +124,7 @@ export function ScriptView({ set, highlightQuotes, onPlaySegment, current }: { s
     <div>
       {set.tracks.map((t) => (
         <div key={t.id} style={{ marginBottom: 18 }}>
-          <div className="eyebrow">{t.label} — {t.situation}</div>
+          <div className="eyebrow">{t.label} · {t.situation}</div>
           {t.segments.map((s, i) => {
             const sp = set.speakers.find((x) => x.id === s.speaker)
             const now = current?.trackId === t.id && current.index === i

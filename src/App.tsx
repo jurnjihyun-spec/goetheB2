@@ -34,7 +34,7 @@ export default function App() {
   const showEvidence = variant !== 'A'
 
   useEffect(() => {
-    document.title = 'B2 Sprint — Goethe B2 Lesen·Hören 단기 학습'
+    document.title = 'machbar · 혼자서도 해낼 수 있으니까'
   }, [])
 
   // 집중 화면 (문제 풀이): 내비게이션 없이 전체 화면
@@ -71,7 +71,7 @@ export default function App() {
     <div className="shell">
       <header className="topnav">
         <div className="topnav-inner">
-          <a className="brand" href="#/"><span className="logo">B2</span>B2 Sprint</a>
+          <a className="brand" href="#/"><span className="logo">m</span>machbar<span className="brand-tag">혼자서도 해낼 수 있으니까</span></a>
           <nav aria-label="주 메뉴">
             {nav.map((n) => (
               <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''}>{n.label}</a>

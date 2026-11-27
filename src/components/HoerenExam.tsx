@@ -39,7 +39,7 @@ function AudioSettingsBar({ source, onSource }: { source: AudioSource; onSource:
       <label className="row" style={{ gap: 6 }}>
         <span className="muted">음원</span>
         <select value={source} onChange={(e) => { const v = e.target.value as AudioSource; onSource(v); updateSettings({ audioSource: v }) }} style={{ width: 'auto', padding: '3px 6px' }}>
-          <option value="tts" disabled={!ttsSupported() || voices.length === 0}>기기 독일어 음성 (TTS){voices.length === 0 ? ' — 없음' : ''}</option>
+          <option value="tts" disabled={!ttsSupported() || voices.length === 0}>기기 독일어 음성 (TTS){voices.length === 0 ? ' · 없음' : ''}</option>
           <option value="file">대체 음원 (espeak-ng 기계음)</option>
         </select>
       </label>
@@ -293,13 +293,13 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
             <div className="small muted">
               {set.tracks.map((t) => (
                 <div key={t.id} style={{ padding: '6px 0', borderBottom: '1px dotted var(--rule)', background: activeTrack === t.id ? 'var(--sage-light)' : undefined }}>
-                  <b>{t.label}</b> — <span className="de">{t.situation}</span>
+                  <b>{t.label}</b> · <span className="de">{t.situation}</span>
                 </div>
               ))}
               <p>스크립트는 풀이를 마친 뒤 공개됩니다{mode === 'study' ? ' (학습 모드에서는 위 버튼으로 미리 볼 수 있습니다)' : ''}.</p>
             </div>
           )}
-          <p className="disclaimer">B2 Sprint가 공식 모델테스트 형식(재생 횟수·문제 읽기 시간)을 참고해 자체 제작한 비공식 듣기 연습(AI 제작 스크립트)입니다. Goethe-Institut 기출이 아니며 실제 시험 음성·난이도와 다릅니다.</p>
+          <p className="disclaimer">machbar가 공식 모델테스트 형식(재생 횟수·문제 읽기 시간)을 참고해 자체 제작한 비공식 듣기 연습(AI 제작 스크립트)입니다. Goethe-Institut 기출이 아니며 실제 시험 음성·난이도와 다릅니다.</p>
         </div>
 
         <div className="pane sticky-scroll">

@@ -190,7 +190,7 @@ export function importBackup(json: string): { ok: true } | { ok: false; error: s
   try {
     const parsed = JSON.parse(json)
     const s = parsed?.state
-    if (!s || s.version !== 1 || !Array.isArray(s.attempts)) return { ok: false, error: 'B2 Sprint 백업 파일 형식이 아닙니다.' }
+    if (!s || s.version !== 1 || !Array.isArray(s.attempts)) return { ok: false, error: 'machbar 백업 파일 형식이 아닙니다.' }
     setState(() => ({ ...structuredClone(EMPTY), ...s }))
     return { ok: true }
   } catch {

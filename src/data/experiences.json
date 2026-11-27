@@ -1,6 +1,6 @@
 {
   "meta": {
-    "description": "Goethe-Zertifikat B2 실제 수험 경험 데이터베이스 (B2 Sprint)",
+    "description": "Goethe-Zertifikat B2 실제 수험 경험 데이터베이스 (machbar)",
     "checkedAt": "2026-11-26",
     "verificationMethod": "개발 환경의 네트워크 정책상 원문 페이지에 직접 접속할 수 없어, 웹 검색 엔진이 색인한 원문 발췌(제목·URL·본문 인용)를 통해 내용을 확인했다. 링크는 검색 색인에 존재하는 URL이며, 실시간 접속 여부는 배포 후 브라우저에서 재확인이 필요하다.",
     "excluded": "네이버 블로그와 Reddit은 검색 도구의 크롤링 정책상 접근이 차단되어 수집하지 않았다. 우회하지 않았으며, 이 데이터베이스에 해당 플랫폼의 후기는 없다.",

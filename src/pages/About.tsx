@@ -13,7 +13,7 @@ export default function About() {
         <section>
           <h2 className="section">무엇을 하는 서비스인가</h2>
           <p>
-            B2 Sprint는 시험이 얼마 남지 않은 Goethe-Zertifikat B2 Lesen·Hören 수험생이 <b>무엇을, 왜, 어디서</b> 공부할지 바로 정할 수 있게 돕습니다.
+            machbar는 시험이 얼마 남지 않은 Goethe-Zertifikat B2 Lesen·Hören 수험생이 <b>무엇을, 왜, 어디서</b> 공부할지 바로 정할 수 있게 돕습니다.
             실제 수험 후기와 공식 시험 정보(Evidence), 내 점수·남은 기간에 맞춘 규칙 기반 계획(Strategy), 바로 풀 수 있는 연습과 기록(Action)을 한 흐름으로 묶었습니다.
           </p>
         </section>

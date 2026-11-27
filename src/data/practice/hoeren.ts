@@ -1,6 +1,6 @@
 import type { HoerenSet } from './types'
 
-// B2 Sprint 자체 제작 비공식 듣기 연습 (AI 제작 스크립트). Goethe-Institut 기출이 아니다.
+// machbar 자체 제작 비공식 듣기 연습 (AI 제작 스크립트). Goethe-Institut 기출이 아니다.
 // 재생 횟수·문제 읽기 시간은 공식 모델테스트 구성을 따랐다.
 
 const RF = [

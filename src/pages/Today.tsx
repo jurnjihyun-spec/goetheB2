@@ -16,7 +16,7 @@ const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
 export function ModuleMeter({ raw, label }: { raw: number | null; label: string }) {
   return (
     <div>
-      <div className="spread small"><span>{label}</span><span className="num">{raw == null ? '—' : `${Math.round(raw)} / 30`}</span></div>
+      <div className="spread small"><span>{label}</span><span className="num">{raw == null ? '·' : `${Math.round(raw)} / 30`}</span></div>
       <div className="meter" style={{ marginTop: 6 }}>
         <span style={{ width: `${raw == null ? 0 : (raw / 30) * 100}%` }} />
         <i className="pass" style={{ left: `${(RAW_PASS / 30) * 100}%` }} />

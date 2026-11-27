@@ -162,7 +162,7 @@ export default function Evidence() {
               <div>
                 <h3>{STRATEGY_PLAIN[s.id]}</h3>
                 <ul className="small" style={{ margin: '8px 0', paddingLeft: 18, color: 'var(--text-2)' }}>
-                  {(STRATEGY_EXAMPLES[s.id] ?? []).slice(0, 2).map((x) => <li key={x.text}>“{x.text}” <span className="xs muted">— {x.caseId}</span></li>)}
+                  {(STRATEGY_EXAMPLES[s.id] ?? []).slice(0, 2).map((x) => <li key={x.text}>“{x.text}” <span className="xs muted">· {x.caseId}</span></li>)}
                 </ul>
                 <div className="xs muted">주의: {s.caution}</div>
               </div>

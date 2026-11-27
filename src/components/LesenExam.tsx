@@ -191,7 +191,7 @@ export default function LesenExam({ sets, mode, taskId, title, totalMinutes }: {
         <div className="pane">
           <Passages set={set} submitted={submitted} current={answers} />
           {submitted && <VocabList set={set} />}
-          <p className="disclaimer">B2 Sprint가 공식 모델테스트 형식을 참고해 자체 제작한 비공식 연습문제(AI 제작)입니다. Goethe-Institut 기출이 아니며 실제 시험과 난이도가 같다고 보장하지 않습니다.</p>
+          <p className="disclaimer">machbar가 공식 모델테스트 형식을 참고해 자체 제작한 비공식 연습문제(AI 제작)입니다. Goethe-Institut 기출이 아니며 실제 시험과 난이도가 같다고 보장하지 않습니다.</p>
         </div>
         <div className="pane sticky-scroll">
           <div className="eyebrow" style={{ marginBottom: 6 }}>Lesen Teil {set.teil} · 문항 {set.items[0].number}–{set.items[set.items.length - 1].number}</div>

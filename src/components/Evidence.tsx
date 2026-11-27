@@ -108,7 +108,7 @@ export function ExperienceDetail({ e }: { e: Experience }) {
         <dt>관련 전략</dt><dd className="row">{e.strategies.length ? e.strategies.map((s) => <RefButton key={s} type="strategy" id={s} label={`${s} ${strategy(s)?.name ?? ''}`} />) : <span className="null">없음</span>}</dd>
       </dl>
       <div className="notice" style={{ marginTop: 18 }}>
-        <b>한계 및 유의사항</b> — {e.limitations}
+        <b>한계 및 유의사항</b> · {e.limitations}
       </div>
     </div>
   )
@@ -124,12 +124,12 @@ function StrategyDetail({ id }: { id: string }) {
       {(STRATEGY_EXAMPLES[s.id] ?? []).length > 0 && (
         <div className="howto">
           <div className="howto-title">합격자들은 이렇게 했어요</div>
-          <ul>{STRATEGY_EXAMPLES[s.id].map((x) => <li key={x.text}>“{x.text}” <span className="xs muted">— {x.caseId}</span></li>)}</ul>
+          <ul>{STRATEGY_EXAMPLES[s.id].map((x) => <li key={x.text}>“{x.text}” <span className="xs muted">· {x.caseId}</span></li>)}</ul>
         </div>
       )}
       <h3 style={{ marginTop: 18 }}>하는 방법</h3>
       <ol>{s.howTo.map((h) => <li key={h}>{h}</li>)}</ol>
-      {s.officialBasis && <p className="small"><b>공식 근거</b> — {s.officialBasis}</p>}
+      {s.officialBasis && <p className="small"><b>공식 근거</b> · {s.officialBasis}</p>}
       <h3 style={{ marginTop: 18 }}>이 방법이 나온 후기 ({s.mentionedBy.length}개)</h3>
       <p className="small muted">언급 수는 "몇 명이 말했는가"일 뿐, 효과가 입증되었다는 뜻이 아닙니다.</p>
       <div className="stack-sm">
@@ -151,7 +151,7 @@ function StrategyDetail({ id }: { id: string }) {
           <ul className="small">{s.counterpoints.map((c) => <li key={c.text}><RefButton type="case" id={c.caseId} /> {c.text}</li>)}</ul>
         </>
       )}
-      <div className="notice" style={{ marginTop: 18 }}><b>주의</b> — {s.caution}</div>
+      <div className="notice" style={{ marginTop: 18 }}><b>주의</b> · {s.caution}</div>
     </div>
   )
 }

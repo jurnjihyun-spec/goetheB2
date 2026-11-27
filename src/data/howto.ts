@@ -1,4 +1,4 @@
-// "합격자들은 이렇게 했어요" — 전략별로 실제 후기에 나온 행동을 짧게 옮긴 것 (experiences.json 내용 범위 안에서만 작성)
+// "합격자들은 이렇게 했어요" · 전략별로 실제 후기에 나온 행동을 짧게 옮긴 것 (experiences.json 내용 범위 안에서만 작성)
 
 export interface HowtoExample {
   caseId: string

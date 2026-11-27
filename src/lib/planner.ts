@@ -355,7 +355,7 @@ function mockTask(date: string, module: ModuleKey, ctx: Ctx, final: boolean): Pl
   if (!usedApp && !final) {
     ctx.usedSets.add(`mock:${appMock.id}`)
     action = { type: 'mock', mockId: appMock.id }
-    src = 'B2 Sprint 전체 모의 세트 A'
+    src = 'machbar 전체 모의 세트 A'
   } else if (!ctx.usedSets.has(`official-mock:${module}`)) {
     ctx.usedSets.add(`official-mock:${module}`)
     action = { type: 'external', url: 'https://www.goethe.de/pro/relaunch/prf/materialien/B2/b2_modellsatz_erwachsene.pdf', label: '공식 Modellsatz PDF' }
@@ -365,7 +365,7 @@ function mockTask(date: string, module: ModuleKey, ctx: Ctx, final: boolean): Pl
     src = '보유 교재의 모의고사 1회분'
   } else {
     action = { type: 'external', url: 'https://www.klett-sprachen.de/modellpruefung-2-goethe-zertifikat-b2/t-260/NP00810000181', label: '추가 모의고사(유료) 보기' }
-    src = '추가 모의고사가 필요합니다 — 자료 페이지 참고'
+    src = '추가 모의고사가 필요합니다 · 자료 페이지 참고'
   }
   return {
     id: `${date}:mock:${module}`, date, module, teil: null, kind: 'mock',

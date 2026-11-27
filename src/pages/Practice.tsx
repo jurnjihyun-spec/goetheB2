@@ -88,7 +88,7 @@ export default function Practice() {
           현재는 Teil별 세트 A만 수록되어 있어 전체 모의고사도 같은 문제로 구성됩니다. 공식 모델테스트는 <a className="link" href="#/resources">자료 페이지</a>에서 열 수 있습니다. 데이터 구조는 세트 B, C…를 추가하면 바로 늘어나도록 설계되어 있습니다.
         </p>
       </section>
-      <p className="footer-note">모든 연습문제는 B2 Sprint가 공식 모델테스트 형식을 참고해 자체 제작한 비공식 문항(AI 제작)입니다. Goethe-Institut 기출이 아니며 실제 시험과 같은 난이도를 보장하지 않습니다.</p>
+      <p className="footer-note">모든 연습문제는 machbar가 공식 모델테스트 형식을 참고해 자체 제작한 비공식 문항(AI 제작)입니다. Goethe-Institut 기출이 아니며 실제 시험과 같은 난이도를 보장하지 않습니다.</p>
     </div>
   )
 }

@@ -1,37 +1,29 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FC } from 'react'
 import type { FrameCtx } from './frame'
-import { Cover, Contents, Pivot, ExamBackground, ProblemDiscovery, IssueTree, SelectL1, SelectL2, SolutionTree, CoreHypothesis } from './slides1'
-import { ProductDesign, Flow, Impl1, Impl2, ValidationDesign, RealVoice, ExpectedActual, NextStep } from './slides2'
-import { AppendixCover, A1Guide, A2Exam, A3Sources, A4Sources, A5Data } from './slides3'
+import { Cover, Contents, Pivot, Exam, Problem, IssueTree, Select1, Select2, SolutionTree, Hypothesis, Design, Flow, Impl1, Impl2, Validation, Voice, Compare, Next } from './slides'
 
 type S = { C: FC<{ ctx: FrameCtx }>; chapter: number | null; title: string }
 const SLIDES: S[] = [
-  { C: Cover, chapter: null, title: 'Cover' },
-  { C: Contents, chapter: null, title: 'Contents' },
-  { C: Pivot, chapter: 1, title: 'Pivot Rationale' },
-  { C: ExamBackground, chapter: 1, title: 'Exam Background' },
-  { C: ProblemDiscovery, chapter: 1, title: 'Problem Discovery' },
-  { C: IssueTree, chapter: 2, title: 'Issue Tree' },
-  { C: SelectL1, chapter: 2, title: 'Hypothesis Selection L1' },
-  { C: SelectL2, chapter: 2, title: 'Hypothesis Selection L2' },
-  { C: SolutionTree, chapter: 2, title: 'Solution Tree' },
-  { C: CoreHypothesis, chapter: 2, title: 'Core Hypothesis' },
-  { C: ProductDesign, chapter: 3, title: 'Product Design' },
-  { C: Flow, chapter: 3, title: 'Architecture & Flow' },
-  { C: Impl1, chapter: 3, title: 'Implementation 1' },
-  { C: Impl2, chapter: 3, title: 'Implementation 2' },
-  { C: ValidationDesign, chapter: 4, title: 'Validation Design' },
-  { C: RealVoice, chapter: 4, title: 'Real Voice' },
-  { C: ExpectedActual, chapter: 4, title: 'Expected vs Actual' },
-  { C: NextStep, chapter: 5, title: 'Next Step' },
-  { C: AppendixCover, chapter: null, title: 'Appendix' },
-  { C: A1Guide, chapter: null, title: 'A1' },
-  { C: A2Exam, chapter: null, title: 'A2' },
-  { C: A3Sources, chapter: null, title: 'A3' },
-  { C: A4Sources, chapter: null, title: 'A4' },
-  { C: A5Data, chapter: null, title: 'A5' },
+  { C: Cover, chapter: null, title: '표지' },
+  { C: Contents, chapter: null, title: '목차' },
+  { C: Pivot, chapter: 1, title: '피벗' },
+  { C: Exam, chapter: 1, title: '시험 배경' },
+  { C: Problem, chapter: 1, title: '문제 발견' },
+  { C: IssueTree, chapter: 2, title: '이슈 트리' },
+  { C: Select1, chapter: 2, title: '가설 선택 1' },
+  { C: Select2, chapter: 2, title: '가설 선택 2' },
+  { C: SolutionTree, chapter: 2, title: '솔루션 트리' },
+  { C: Hypothesis, chapter: 2, title: '핵심 가설' },
+  { C: Design, chapter: 3, title: '기능 설계' },
+  { C: Flow, chapter: 3, title: '사용 흐름' },
+  { C: Impl1, chapter: 3, title: '구현 1' },
+  { C: Impl2, chapter: 3, title: '구현 2' },
+  { C: Validation, chapter: 4, title: '검증 설계' },
+  { C: Voice, chapter: 4, title: '사용자 반응' },
+  { C: Compare, chapter: 4, title: '예상과 실제' },
+  { C: Next, chapter: 5, title: '다음 라운드' },
 ]
-const KEY = 'aip02-r2-deck:page'
+const KEY = 'machbar-deck:page'
 const chapterStart: Record<number, number> = {}
 SLIDES.forEach((s, i) => { if (s.chapter && chapterStart[s.chapter] == null) chapterStart[s.chapter] = i })
 
@@ -53,7 +45,6 @@ export default function App() {
   const [scale, setScale] = useState(1)
   const [showCtrl, setShowCtrl] = useState(false)
   const timer = useRef<number | undefined>(undefined)
-
   const go = useCallback((i: number) => setIdx(Math.min(SLIDES.length - 1, Math.max(0, i))), [])
 
   useEffect(() => {
@@ -61,7 +52,7 @@ export default function App() {
     localStorage.setItem(KEY, String(idx))
     const want = `#${idx + 1}`
     if (window.location.hash !== want) history.replaceState(null, '', want)
-    document.title = `${String(idx + 1).padStart(2, '0')} ${SLIDES[idx].title} — B2 Sprint · AIP02 Round 2`
+    document.title = `${idx + 1}. ${SLIDES[idx].title} · machbar AIP02 Round 2`
   }, [idx, printMode])
 
   useEffect(() => {
@@ -91,12 +82,6 @@ export default function App() {
     return () => window.removeEventListener('resize', fit)
   }, [])
 
-  const onMove = () => {
-    setShowCtrl(true)
-    window.clearTimeout(timer.current)
-    timer.current = window.setTimeout(() => setShowCtrl(false), 1800)
-  }
-
   const ctxFor = useMemo(() => (i: number): FrameCtx => ({ page: i + 1, total: SLIDES.length, chapterStart, go }), [go])
 
   if (printMode) {
@@ -106,17 +91,15 @@ export default function App() {
 
   const Cur = SLIDES[idx].C
   return (
-    <div className="stage" onMouseMove={onMove}>
-      <div className="slide-wrap" style={{ transform: `scale(${scale})` }}>
-        <Cur ctx={ctxFor(idx)} />
-      </div>
-      <div className={`ctrl${showCtrl ? ' show' : ''}`} aria-label="발표 조작">
-        <button onClick={() => go(1)} title="목차">목차</button>
-        <button onClick={() => go(idx - 1)} aria-label="이전 장표">←</button>
+    <div className="stage" onMouseMove={() => { setShowCtrl(true); window.clearTimeout(timer.current); timer.current = window.setTimeout(() => setShowCtrl(false), 1800) }}>
+      <div className="slide-wrap" style={{ transform: `scale(${scale})` }}><Cur ctx={ctxFor(idx)} /></div>
+      <div className={`ctrl${showCtrl ? ' show' : ''}`}>
+        <button onClick={() => go(1)}>목차</button>
+        <button onClick={() => go(idx - 1)} aria-label="이전">←</button>
         <span className="pn">{idx + 1} / {SLIDES.length}</span>
-        <button onClick={() => go(idx + 1)} aria-label="다음 장표">→</button>
-        <button onClick={toggleFs} title="전체 화면 (F)">전체 화면</button>
-        <a href="?print" target="_blank" rel="noreferrer" title="PDF 저장용 전체 보기">인쇄용</a>
+        <button onClick={() => go(idx + 1)} aria-label="다음">→</button>
+        <button onClick={toggleFs}>전체 화면</button>
+        <a href="?print" target="_blank" rel="noreferrer">인쇄용</a>
       </div>
     </div>
   )

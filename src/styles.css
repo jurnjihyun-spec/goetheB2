@@ -55,6 +55,7 @@ button { font: inherit; color: inherit; letter-spacing: inherit; }
 .topnav { position: sticky; top: 0; z-index: 40; background: rgba(255,255,255,0.92); backdrop-filter: blur(8px); border-bottom: 1px solid var(--line); }
 .topnav-inner { max-width: 1120px; margin: 0 auto; padding: 0 24px; height: 60px; display: flex; align-items: center; gap: 28px; }
 .brand { text-decoration: none; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 19px; letter-spacing: -0.03em; }
+.brand .brand-tag { font-size: 13px; font-weight: 600; color: var(--text-3); letter-spacing: -0.01em; margin-left: 2px; }
 .brand .logo { width: 28px; height: 28px; border-radius: 7px; background: var(--green); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 800; }
 .topnav nav { display: flex; gap: 4px; flex: 1; }
 .topnav nav a { text-decoration: none; padding: 8px 12px; border-radius: 8px; color: var(--text-2); font-weight: 600; font-size: 15px; }
@@ -370,6 +371,7 @@ textarea { resize: vertical; min-height: 70px; }
   .topnav nav { display: none; }
   .topnav-inner { height: 54px; padding: 0 16px; }
   .icon-link.hide-m { display: none; }
+  .brand .brand-tag { display: none; }
   .icon-link.show-m { display: inline; }
   .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
   .tabbar a { text-align: center; padding: 10px 0 12px; font-size: 13px; text-decoration: none; color: var(--text-3); font-weight: 700; }

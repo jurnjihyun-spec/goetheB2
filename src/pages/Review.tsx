@@ -38,7 +38,7 @@ export default function Review() {
           return (
             <div className="stat" key={m}>
               <div className="k">{m === 'lesen' ? 'Lesen' : 'Hören'} 누적 정답률</div>
-              <div className="v num">{s.t ? Math.round((s.c / s.t) * 100) : '—'}<small>{s.t ? '%' : ''}</small></div>
+              <div className="v num">{s.t ? Math.round((s.c / s.t) * 100) : '·'}<small>{s.t ? '%' : ''}</small></div>
               <div className="s num">{s.c}/{s.t}문항 · {s.n}회</div>
             </div>
           )
@@ -136,8 +136,8 @@ export default function Review() {
                   return (
                     <tr key={`${t.module}${t.teil}`}>
                       <td className="small">{t.module === 'lesen' ? 'L' : 'H'}{t.teil}</td>
-                      <td className="num small">{n ? `${c}/${n}` : '—'}</td>
-                      <td className="num small">{n ? `${Math.round((c / n) * 100)}%` : '—'}</td>
+                      <td className="num small">{n ? `${c}/${n}` : '·'}</td>
+                      <td className="num small">{n ? `${Math.round((c / n) * 100)}%` : '·'}</td>
                       <td>
                         <div className="spark" style={{ height: 22 }}>
                           {list.slice(-8).map((a) => (
