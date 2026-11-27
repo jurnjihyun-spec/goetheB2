@@ -1,5 +1,5 @@
 import { TARGET_RAW } from '../lib/planner'
-import { EXPERIENCES, EXP_META } from '../data/db'
+import { EXPERIENCES } from '../data/db'
 
 export default function About() {
   return (
@@ -31,10 +31,7 @@ export default function About() {
         <section>
           <h2 className="section">데이터의 한계</h2>
           <ul>
-            <li>수험 경험 {EXPERIENCES.length}건은 모두 공개 웹 문서입니다. {EXP_META.verificationMethod}</li>
-            <li>{EXP_META.excluded}</li>
-            <li>2주 전 12/30에서 출발한 사례처럼 정확히 같은 조건의 후기는 확인하지 못했습니다. 유사도는 "비슷한 조건/다른 조건" 목록으로만 보여 주고 % 수치를 만들지 않습니다.</li>
-            <li>학원·어학교 사이트의 후기는 홍보 성격이 있을 수 있어 카드에 출처 유형을 표시했습니다.</li>
+            <li>수험 경험 {EXPERIENCES.length}건은 모두 공개된 웹 후기입니다.</li>
             <li>2019년 개정 이전 후기는 "구형식"으로 표시했습니다. 당시에는 영역 합산 방식이었기 때문에 지금의 모듈별 60점 기준과 다릅니다.</li>
             <li>"여러 후기에서 언급됨"은 효과가 입증되었다는 뜻이 아닙니다.</li>
           </ul>

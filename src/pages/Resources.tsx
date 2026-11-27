@@ -36,15 +36,12 @@ export default function Resources() {
                 <div className="small">{r.modules.map((m) => (m === 'lesen' ? 'Lesen' : 'Hören')).join(' · ')}</div>
                 <div><span className={`tag ${r.price === 'free' ? 'ok' : r.price === 'paid' ? 'mustard' : ''}`}>{PRICE[r.price]}</span>{r.priceNote && <div className="xs muted">{r.priceNote}</div>}</div>
                 <div className="small">{r.howToUse}{r.mentionedBy && <div className="xs muted">후기 언급: {r.mentionedBy.join(', ')}</div>}</div>
-                <div className="xs muted num">{r.checkedAt}<div>검색 색인 확인</div></div>
+                <div className="xs muted num">{r.checkedAt}</div>
               </div>
             ))}
           </section>
         )
       })}
-      <p className="footer-note">
-        링크 확인 방법: 개발 환경의 네트워크 정책 때문에 각 사이트에 직접 접속하지 못했습니다. 대신 웹 검색 엔진 색인에서 해당 URL과 제목·본문 발췌가 존재하는지 확인했습니다. 사이트 구조가 바뀌면 링크가 열리지 않을 수 있으니 문제가 있으면 README의 링크 점검 절차를 따라 주세요.
-      </p>
     </div>
   )
 }

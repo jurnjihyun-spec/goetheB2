@@ -1,5 +1,5 @@
 import { useSyncExternalStore, useEffect } from 'react'
-import { experience, EXP_META } from '../data/db'
+import { experience } from '../data/db'
 import { strategy, STRATEGIES } from '../data/strategies'
 import { OFFICIAL_SOURCES } from '../data/official'
 import { LANG_LABEL, SOURCE_LABEL, matchExperience, type Experience } from '../lib/matching'
@@ -110,9 +110,6 @@ export function ExperienceDetail({ e }: { e: Experience }) {
       <div className="notice" style={{ marginTop: 18 }}>
         <b>한계 및 유의사항</b> — {e.limitations}
       </div>
-      <p className="disclaimer">
-        확인 방법: {EXP_META.verificationMethod} 한국어 요약은 B2 Sprint가 학습법 중심으로 다시 쓴 것이며 원문을 그대로 옮기지 않았습니다.
-      </p>
     </div>
   )
 }
@@ -168,7 +165,7 @@ function OfficialDetail({ id }: { id: string }) {
       <h2>{o.title}</h2>
       {o.note && <p>{o.note}</p>}
       <a className="btn primary sm" href={o.url} target="_blank" rel="noopener noreferrer">원문 열기 ↗</a>
-      <p className="disclaimer">공식 시험 정보는 개인 수험 경험과 분리해서 관리합니다. 확인일 2026-11-26 (검색 색인 기준). 응시 전 최신 공지를 확인하세요.</p>
+      <p className="disclaimer">공식 시험 정보는 개인 수험 경험과 분리해서 관리합니다. 응시 전 최신 공지를 확인하세요.</p>
     </div>
   )
 }

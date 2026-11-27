@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react'
-import { EXPERIENCES, EXP_META } from '../data/db'
+import { EXPERIENCES } from '../data/db'
 import { STRATEGIES } from '../data/strategies'
 import { HEADLINES, STRATEGY_PLAIN, STRATEGY_EXAMPLES } from '../data/howto'
 import { useAppState } from '../lib/storage'
@@ -176,12 +176,6 @@ export default function Evidence() {
         </section>
       )}
 
-      <details className="why" style={{ marginTop: 32 }}>
-        <summary>이 후기들은 어떻게 모았나요?</summary>
-        <p>{EXP_META.verificationMethod}</p>
-        <p>{EXP_META.excluded}</p>
-        <p>시험 2주 전, 12/30에서 시작해 합격한 경우처럼 똑같은 조건의 후기는 아직 찾지 못했어요. 학원 게시판 후기는 홍보 성격이 있을 수 있어요.</p>
-      </details>
     </div>
   )
 }

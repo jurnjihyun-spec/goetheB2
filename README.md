@@ -1,5 +1,7 @@
 # B2 Sprint — Goethe B2 Lesen·Hören 단기 집중 학습 플랫폼
 
+**사이트: https://jurnjihyun-spec.github.io/goetheB2/**
+
 > 시험이 얼마 남지 않은 Goethe-Zertifikat B2 독학 수험생이 **무엇을 · 왜 · 어디서** 공부할지 바로 정하고, 그 자리에서 학습을 시작·기록하도록 돕는 웹 서비스.
 > Evidence(실제 수험 경험·공식 정보) → Strategy(규칙 기반 맞춤 계획) → Action(연습·채점·오답 기록)을 하나의 흐름으로 연결한다.
 
