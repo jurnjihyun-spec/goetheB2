@@ -1,400 +1,446 @@
 import { useEffect, useState } from 'react'
 import QRCode from 'qrcode'
-import { Frame, Tree, CHAPTERS, type FrameCtx, type TNode } from './frame'
-import { META, SRC, USERS } from './config'
+import { Frame, Sec, Tree, CHAPTERS, type FrameCtx, type TNode } from './frame'
+import { META, USERS } from './config'
 
 const base = import.meta.env.BASE_URL
 type P = { ctx: FrameCtx }
 
 function QR({ size }: { size: number }) {
   const [svg, setSvg] = useState('')
-  useEffect(() => { QRCode.toString(META.productUrl, { type: 'svg', margin: 0, color: { dark: '#1d2220', light: '#ffffff' } }).then(setSvg) }, [])
+  useEffect(() => { QRCode.toString(META.productUrl, { type: 'svg', margin: 0, color: { dark: '#1f2421', light: '#ffffff' } }).then(setSvg) }, [])
   return <div style={{ width: size, height: size }} dangerouslySetInnerHTML={{ __html: svg }} />
 }
 
-/* 01 표지 */
+function Row({ k, v, on }: { k: string; v: string; on?: boolean }) {
+  return (
+    <div style={{ display: 'grid', gridTemplateColumns: '150px 1fr', gap: 16, padding: '17px 0', borderBottom: '1px solid var(--d)', alignItems: 'baseline' }}>
+      <span className="b" style={{ color: on ? 'var(--g)' : 'var(--t)' }}>{k}</span>
+      <span style={{ color: on ? 'var(--g)' : 'var(--t)', fontWeight: on ? 700 : 400 }}>{v}</span>
+    </div>
+  )
+}
+
+/* 1 표지 */
 export function Cover({ ctx }: P) {
   return (
     <div className="slide">
-      <div style={{ position: 'absolute', left: 160, top: 300 }}>
-        <div style={{ fontSize: 30, color: 'var(--g)', fontWeight: 600 }}>Goethe-Zertifikat B2 독학 플랫폼</div>
-        <div style={{ fontSize: 150, fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1.05, marginTop: 16 }}>machbar</div>
-        <div style={{ fontSize: 48, fontWeight: 600, color: 'var(--t2)', marginTop: 22, letterSpacing: '-0.03em' }}>혼자서도 해낼 수 있으니까</div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 360, textAlign: 'center' }}>
+        <div style={{ fontSize: 26, color: 'var(--g)', fontWeight: 600 }}>Goethe-Zertifikat B2 독학 플랫폼</div>
+        <div style={{ fontSize: 112, fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1.1, marginTop: 10, color: 'var(--g)' }}>machbar</div>
+        <div style={{ fontSize: 36, fontWeight: 600, color: 'var(--t2)', marginTop: 14 }}>혼자서도 해낼 수 있으니까</div>
       </div>
-      <div style={{ position: 'absolute', left: 160, bottom: 110, fontSize: 26, color: 'var(--t2)' }}>
-        <b style={{ color: 'var(--t)' }}>{META.presenter}</b>&nbsp;&nbsp;·&nbsp;&nbsp;{META.round}
+      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 120, textAlign: 'center', fontSize: 22, color: 'var(--t2)' }}>
+        {META.presenter}&nbsp;&nbsp;|&nbsp;&nbsp;{META.round}
       </div>
-      <div className="pg">{String(ctx.page).padStart(2, '0')} / {ctx.total}</div>
+      <div className="pg">{ctx.page}</div>
     </div>
   )
 }
 
-/* 02 목차 */
+/* 2 목차 */
 export function Contents({ ctx }: P) {
   return (
     <div className="slide">
-      <h1 className="title" style={{ top: 120 }}>목차</h1>
-      <div style={{ position: 'absolute', left: 140, right: 140, top: 290 }}>
+      <div className="logo">machbar</div>
+      <div style={{ position: 'absolute', left: 0, right: 0, top: 150, textAlign: 'center', fontSize: 38, fontWeight: 700 }}>목차</div>
+      <div style={{ position: 'absolute', left: 520, right: 520, top: 270 }}>
         {CHAPTERS.map((c) => (
           <a key={c.id} href={`#${ctx.chapterStart[c.id] + 1}`} onClick={(e) => { e.preventDefault(); ctx.go(ctx.chapterStart[c.id]) }}
-            style={{ display: 'grid', gridTemplateColumns: '110px 340px 1fr', alignItems: 'baseline', padding: '28px 0', borderTop: '1px solid var(--d)', textDecoration: 'none' }}>
-            <span style={{ fontSize: 40, fontWeight: 700, color: 'var(--g)' }}>{String(c.id).padStart(2, '0')}</span>
-            <span style={{ fontSize: 40, fontWeight: 700 }}>{c.en}</span>
-            <span style={{ fontSize: 32, color: 'var(--t2)' }}>{c.ko}</span>
+            style={{ display: 'grid', gridTemplateColumns: '80px 220px 1fr', alignItems: 'baseline', padding: '24px 0', borderBottom: '1px solid var(--d)', textDecoration: 'none' }}>
+            <span style={{ fontSize: 28, fontWeight: 800, color: 'var(--g)' }}>0{c.id}</span>
+            <span style={{ fontSize: 28, fontWeight: 700 }}>{c.en}</span>
+            <span style={{ fontSize: 24, color: 'var(--t2)' }}>{c.ko}</span>
           </a>
         ))}
       </div>
-      <div className="pg">{String(ctx.page).padStart(2, '0')} / {ctx.total}</div>
+      <div className="pg">{ctx.page}</div>
     </div>
   )
 }
 
-/* 03 피벗 */
+/* 3 피벗 */
 export function Pivot({ ctx }: P) {
   return (
-    <Frame ctx={ctx} chapter={1} title={<>GPT보다 먼저 쓸 이유를 만들기 어려워,<br />직접 겪고 있는 문제로 피벗함</>} source={SRC.round1}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 120px 1fr', alignItems: 'start' }}>
-        <div>
-          <div className="lab">Round 1 · 어디에 버리지?</div>
-          <div className="mid" style={{ marginTop: 14 }}>분리배출 방법과 공식 출처 제공</div>
-          <div style={{ marginTop: 34, fontSize: 30, lineHeight: 1.7 }}>
-            <div>공식 출처가 있어 믿을 만하다는 반응</div>
-            <div className="g" style={{ fontWeight: 700 }}>하지만 사진 찍어 GPT에 묻는 게 더 편하다는 반응</div>
+    <Frame ctx={ctx} chapter={1} title="Round 1은 GPT 대신 써야 할 이유가 약했기에, 직접 겪고 있는 시험 준비 문제로 방향을 바꿈">
+      <div className="cols" style={{ gridTemplateColumns: '1fr 1fr' }}>
+        <Sec title="Round 1 검증 결과">
+          <div className="bar">어디에 버리지? 분리배출 방법 + 공식 출처 안내</div>
+          <div style={{ marginTop: 18 }}>
+            <Row k="좋았던 점" v="물품별 배출 방법을 바로 확인할 수 있음" />
+            <Row k="좋았던 점" v="공식 출처가 붙어 있어 믿을 만함" />
+            <Row k="한계" v="사진 찍어 GPT에 물어보는 쪽이 더 편하다는 반응" on />
           </div>
-        </div>
-        <div style={{ fontSize: 56, color: 'var(--t3)', textAlign: 'center', marginTop: 60 }}>→</div>
-        <div>
-          <div className="lab g">Round 2 · machbar</div>
-          <div className="mid" style={{ marginTop: 14 }}>내가 지금 겪고 있는 문제</div>
-          <div style={{ marginTop: 34, fontSize: 30, lineHeight: 1.7 }}>
-            <div>정보를 찾는 데서 끝나지 않고</div>
-            <div className="g" style={{ fontWeight: 700 }}>전략을 세우고 실제로 공부하는 데까지 이어지는 문제</div>
+          <div className="arrow-down" />
+          <div className="box" style={{ textAlign: 'center' }}>
+            <div className="b">기능을 더하거나 화면을 다듬어도 해결되지 않는 문제라고 판단</div>
+            <div className="sub small" style={{ marginTop: 4 }}>정보를 편하게 보여 주는 것만으로는 GPT 대신 이 사이트를 쓸 이유가 생기지 않음</div>
           </div>
-        </div>
-      </div>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, fontSize: 26, color: 'var(--t2)' }}>
-        <span className="lab" style={{ marginRight: 24 }}>새 문제 선정 기준</span>직접 경험&nbsp;&nbsp;·&nbsp;&nbsp;AI 답변 이상의 기능&nbsp;&nbsp;·&nbsp;&nbsp;실제 행동까지 연결&nbsp;&nbsp;·&nbsp;&nbsp;계속 쓸 이유
+        </Sec>
+        <Sec title="Round 2 문제 선정">
+          <div className="bar">새 문제를 고른 기준</div>
+          <div style={{ marginTop: 18 }}>
+            <Row k="직접 경험" v="내가 지금 실제로 겪고 있는 문제인가" />
+            <Row k="AI 답변 이상" v="한 번 묻고 답 듣는 걸로 끝나지 않는가" />
+            <Row k="행동 연결" v="정보를 찾는 데서 실제 행동까지 이어지는가" />
+            <Row k="계속 사용" v="매일 다시 들어올 이유가 있는가" />
+          </div>
+          <div className="arrow-down" />
+          <div className="box" style={{ textAlign: 'center', background: 'var(--gl)' }}>
+            <div className="b g">시험이 2주 남은 상황에서 혼자 준비 중인 Goethe B2</div>
+            <div className="small" style={{ marginTop: 4 }}>정보 탐색 → 학습 전략 수립 → 실제 공부까지 한 번에 필요한 문제</div>
+          </div>
+        </Sec>
       </div>
     </Frame>
   )
 }
 
-/* 04 시험 배경 */
-export function Exam({ ctx }: P) {
-  const lv = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
-  return (
-    <Frame ctx={ctx} chapter={1} title={<>Goethe B2 네 영역 중, 내가 준비하는<br />Lesen과 Hören에 집중함</>} source={SRC.official}>
-      <div style={{ display: 'flex', gap: 14 }}>
-        {lv.map((l) => (
-          <div key={l} style={{ width: 110, padding: '14px 0', textAlign: 'center', fontSize: 30, fontWeight: 700, background: l === 'B2' ? 'var(--g)' : '#fff', color: l === 'B2' ? '#fff' : 'var(--t3)', border: l === 'B2' ? '2px solid var(--g)' : '2px solid var(--d)' }}>{l}</div>
-        ))}
-        <div style={{ alignSelf: 'center', marginLeft: 24, fontSize: 26, color: 'var(--t2)' }}>유럽 공통 언어 기준의 중급 상위 단계</div>
-      </div>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr 1fr', marginTop: 70 }}>
-        {[['Lesen', '읽기', '65분 · 30문항', true], ['Hören', '듣기', '약 40분 · 30문항', true], ['Schreiben', '쓰기', '', false], ['Sprechen', '말하기', '', false]].map(([de, ko, info, on]) => (
-          <div key={de as string} style={{ borderTop: `4px solid ${on ? 'var(--g)' : 'var(--d)'}`, paddingTop: 20, color: on ? 'var(--t)' : 'var(--t3)' }}>
-            <div style={{ fontSize: 44, fontWeight: 700, color: on ? 'var(--g)' : 'var(--t3)' }}>{de}</div>
-            <div style={{ fontSize: 28 }}>{ko}</div>
-            {on && <div style={{ fontSize: 30, fontWeight: 600, marginTop: 14 }}>{info}</div>}
-          </div>
-        ))}
-      </div>
-      <div style={{ position: 'absolute', left: 0, bottom: 0, fontSize: 28, color: 'var(--t2)' }}>영역마다 100점 중 60점 이상이면 합격</div>
-    </Frame>
-  )
-}
-
-/* 05 문제 발견 */
+/* 4 문제 발견 */
 export function Problem({ ctx }: P) {
-  const items = ['한국어로 된 B2 후기와 공부법이 거의 없음', '해외 후기는 여러 곳에 흩어져 있음', '모의고사를 다 풀고 나니 연습할 자료가 없음', '그래서 남은 기간에 무엇을 어떻게 할지 정하지 못함']
-  return (
-    <Frame ctx={ctx} chapter={1} title={<>혼자 준비하다 보니, 시험에 맞는 공부법과<br />자료를 구하는 데서 막힘</>} source={SRC.founder}>
-      <div>
-        {items.map((t, i) => (
-          <div key={t} style={{ display: 'flex', gap: 30, alignItems: 'baseline', padding: '14px 0', fontSize: 32, fontWeight: i === 3 ? 700 : 500, color: i === 3 ? 'var(--g)' : 'var(--t)' }}>
-            <span style={{ fontSize: 26, color: i === 3 ? 'var(--g)' : 'var(--t3)', fontWeight: 700 }} className="num">0{i + 1}</span>{t}
-          </div>
-        ))}
-      </div>
-      <div className="band" style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-        <span className="lab g">문제 정의</span>
-        시험이 임박한 Goethe B2 독학 수험생은 무엇을 어떻게 공부해야 할지 판단하기 어려움
-      </div>
-    </Frame>
-  )
-}
-
-/* 06 이슈 트리 */
-export function IssueTree({ ctx }: P) {
-  const nodes: TNode[] = [
-    { id: 'R', x: 0, y: 190, w: 360, h: 180, kind: 'root', title: '왜 무엇을 어떻게 공부할지 정하기 어려운가?' },
-    { id: 'H1', x: 470, y: 0, w: 400, h: 120, kind: 'muted', title: 'As-is', small: '현재 상태를 모름' },
-    { id: 'H2', x: 470, y: 220, w: 400, h: 120, kind: 'muted', title: 'To-be', small: '목표 시험을 모름' },
-    { id: 'H3', x: 470, y: 440, w: 400, h: 120, kind: 'path', title: 'How', small: '도달 방법을 모름' },
-    { id: 'C1', x: 980, y: 300, w: 660, h: 76, kind: 'muted', title: '공부법을 찾기 어려움' },
-    { id: 'C2', x: 980, y: 392, w: 660, h: 136, kind: 'core', title: '어떤 공부법이 나에게 맞는지 판단하기 어려움', small: '핵심 원인' },
-    { id: 'C3', x: 980, y: 544, w: 660, h: 76, kind: 'muted', title: '연습 자료를 구하기 어려움' },
+  const lv = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2']
+  const pains = [
+    ['국내 정보 부족', '한국어로 된 B2 후기와 구체적인 공부법을 찾기 어려움'],
+    ['해외 정보 분산', '영어·독일어 후기가 여러 사이트에 흩어져 있어 하나씩 찾아 비교해야 함'],
+    ['연습 자료 부족', '구할 수 있는 모의고사를 다 풀고 나니 시험 유형에 맞는 자료가 없음'],
+    ['방향 설정', '자료를 찾아도 남은 기간에 무엇을 어떤 순서로 할지 정하지 못함'],
   ]
   return (
-    <Frame ctx={ctx} chapter={2} title={<>필요한 정보를 셋으로 나누고,<br />‘어떻게’에 대한 정보 부족을 먼저 파고듦</>} source={SRC.founder}>
-      <div style={{ position: 'absolute', left: 0, right: 0, top: -40, height: 620 }}>
-        <Tree nodes={nodes} edges={[['R', 'H1', false], ['R', 'H2', false], ['R', 'H3', true], ['H3', 'C1', false], ['H3', 'C3', false], ['H3', 'C2', true]]} />
-      </div>
-    </Frame>
-  )
-}
-
-/* 07 가설 선택 1 */
-export function Select1({ ctx }: P) {
-  const rows = [
-    ['As-is · 현재 상태', '모의고사를 봐서 약점은 이미 어느 정도 앎', '보류', false],
-    ['To-be · 목표 시험', '시험 구성과 합격 기준은 공식 자료로 확인 가능', '보류', false],
-    ['How · 도달 방법', '그래도 무엇을 어떤 순서로 할지 정하지 못함', '채택', true],
-  ] as const
-  return (
-    <Frame ctx={ctx} chapter={2} title={<>현재 상태와 시험 구조를 알아도 방향이 안 잡혀,<br />‘어떻게’를 핵심으로 택함</>} source={SRC.founder}>
-      <div className="rows">
-        {rows.map(([h, e, v, on]) => (
-          <div key={h} style={{ gridTemplateColumns: '400px 1fr 140px', padding: '40px 0' }}>
-            <span className="mid" style={{ color: on ? 'var(--g)' : 'var(--t3)' }}>{h}</span>
-            <span style={{ fontSize: 30, color: on ? 'var(--t)' : 'var(--t2)' }}>{e}</span>
-            <span style={{ fontSize: 34, fontWeight: 700, textAlign: 'right', color: on ? 'var(--g)' : 'var(--t3)' }}>{v}</span>
+    <Frame ctx={ctx} chapter={1} title="Goethe B2를 혼자 준비하면서, 시험에 맞는 공부법과 자료를 구하기 어렵다는 문제를 발견함">
+      <div className="cols" style={{ gridTemplateColumns: '760px 1fr' }}>
+        <Sec title="Goethe B2 시험">
+          <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+            {lv.map((l) => <span key={l} style={{ flex: 1, textAlign: 'center', padding: '8px 0', borderRadius: 6, fontWeight: 700, background: l === 'B2' ? 'var(--g)' : 'var(--bg2)', color: l === 'B2' ? '#fff' : 'var(--t3)' }}>{l}</span>)}
           </div>
-        ))}
-      </div>
-    </Frame>
-  )
-}
-
-/* 08 가설 선택 2 */
-export function Select2({ ctx }: P) {
-  const cols = [
-    ['모의고사 10회분을 무료로 준다면?', '그래도 어떤 순서로 공부할지 막막할 것 같다', '보조 원인', false],
-    ['GPT가 14일 계획을 짜 준다면?', '그 계획이 합격에 도움이 될지 믿기 어렵다', '보조 원인', false],
-    ['합격 후기를 찾아보는 이유는?', '실제 합격자들의 공부 방법을 알고 싶어서', '핵심 원인', true],
-  ] as const
-  return (
-    <Frame ctx={ctx} chapter={2} title={<>자료나 AI 계획보다 실제 합격자의 방법을 원해,<br />‘판단 근거 부족’을 핵심 원인으로 정함</>} source={SRC.founder}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 60, height: '100%' }}>
-        {cols.map(([q, a, v, on]) => (
-          <div key={q} style={{ display: 'flex', flexDirection: 'column', borderTop: `4px solid ${on ? 'var(--g)' : 'var(--d)'}`, paddingTop: 26 }}>
-            <div style={{ fontSize: 26, color: 'var(--t2)' }}>{q}</div>
-            <div className="q" style={{ fontSize: 36, fontWeight: 700, lineHeight: 1.45, marginTop: 28, color: on ? 'var(--g)' : 'var(--t)' }}>{a}</div>
-            <div style={{ marginTop: 'auto', fontSize: 30, fontWeight: 700, color: on ? 'var(--g)' : 'var(--t3)' }}>{v}</div>
-          </div>
-        ))}
-      </div>
-    </Frame>
-  )
-}
-
-/* 09 솔루션 트리 */
-export function SolutionTree({ ctx }: P) {
-  const nodes: TNode[] = [
-    { id: 'R', x: 0, y: 200, w: 340, h: 170, kind: 'root', title: '맞는 공부법인지 판단할 근거를 어디서 얻나?' },
-    { id: 'S1', x: 450, y: 0, w: 420, h: 120, kind: 'muted', title: '전문가 지식', small: '꾸준히 받기엔 비용과 시간' },
-    { id: 'S2', x: 450, y: 225, w: 420, h: 120, kind: 'path', title: '다른 수험생의 실제 경험' },
-    { id: 'S3', x: 450, y: 450, w: 420, h: 120, kind: 'muted', title: '나의 학습 경험', small: '쌓이기엔 남은 시간이 부족' },
-    { id: 'A', x: 980, y: 130, w: 400, h: 110, kind: 'muted', title: '후기만 모아 보여 주기', small: '비교와 결정은 여전히 내 몫' },
-    { id: 'B', x: 980, y: 330, w: 400, h: 110, kind: 'core', title: '내 상황에 맞춘 전략 제안' },
-    { id: 'M', x: 1460, y: 330, w: 180, h: 110, kind: 'core', title: 'machbar' },
-  ]
-  return (
-    <Frame ctx={ctx} chapter={2} title={<>다른 수험생의 실제 경험을 내 상황에 맞는<br />전략으로 바꿔 주는 방식을 택함</>} source={SRC.founder}>
-      <div style={{ position: 'absolute', left: 0, right: 0, top: -40, height: 620 }}>
-        <Tree nodes={nodes} edges={[['R', 'S1', false], ['R', 'S3', false], ['R', 'S2', true], ['S2', 'A', false], ['S2', 'B', true], ['B', 'M', true]]} />
-      </div>
-    </Frame>
-  )
-}
-
-/* 10 핵심 가설 */
-export function Hypothesis({ ctx }: P) {
-  return (
-    <Frame ctx={ctx} chapter={2} title={<>실제 사례와 추천 근거가 붙은 계획이<br />학습 방향에 대한 확신을 높일 것이라 가정함</>} source={SRC.founder}>
-      <div className="lab g">핵심 가설</div>
-      <div style={{ fontSize: 38, fontWeight: 700, lineHeight: 1.5, marginTop: 14, letterSpacing: '-0.03em' }}>
-        실제 수험 사례와 추천 근거가 제공된 맞춤형 학습 계획은 일반적인 맞춤형 학습 계획보다 수험생의 학습 방향에 대한 확신을 높일 것이다.
-      </div>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-        <div className="lab">기대하는 사용자 반응</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 40, marginTop: 14, fontSize: 30, fontWeight: 600 }}>
-          <span>내게 맞는 방법을 알 수 있다</span><span>추천을 믿을 수 있다</span><span>오늘 할 공부가 분명해진다</span>
-        </div>
-      </div>
-    </Frame>
-  )
-}
-
-/* 11 기능 설계 */
-export function Design({ ctx }: P) {
-  const rows = [
-    ['내게 맞는 공부법을 모름', '맞춤 학습 계획과 합격자 사례 근거', true],
-    ['한국어 후기가 적음', '국내외 후기 26건 모음', false],
-    ['해외 후기가 흩어져 있음', '같은 기준으로 정리한 한국어 요약', false],
-    ['연습 자료가 부족함', 'Lesen·Hören 유형별 연습 60문항', false],
-    ['푼 결과를 다음 공부에 못 씀', '오답노트와 기록에 맞춘 계획 조정', false],
-  ] as const
-  return (
-    <Frame ctx={ctx} chapter={3} title={<>핵심 원인에는 맞춤 전략을,<br />나머지 어려움에는 보조 기능을 연결함</>} source={SRC.product}>
-      <div className="rows">
-        {rows.map(([p, f, on]) => (
-          <div key={p} style={{ gridTemplateColumns: '560px 80px 1fr', padding: on ? '26px 24px' : '22px 24px', background: on ? 'var(--gl)' : 'transparent' }}>
-            <span style={{ fontSize: 30, color: on ? 'var(--t)' : 'var(--t2)', fontWeight: on ? 700 : 500 }}>{p}</span>
-            <span style={{ fontSize: 30, color: 'var(--t3)' }}>→</span>
-            <span style={{ fontSize: on ? 34 : 30, fontWeight: 700, color: on ? 'var(--g)' : 'var(--t)' }}>{f}{on && <span style={{ fontSize: 22, marginLeft: 18, color: 'var(--g)' }}>핵심 기능</span>}</span>
-          </div>
-        ))}
-      </div>
-    </Frame>
-  )
-}
-
-/* 12 사용 흐름 */
-export function Flow({ ctx }: P) {
-  const steps = [['상황 입력', 'p-onboarding', '0% 0%'], ['합격 후기 확인', 'p-evidence', '0% 0%'], ['오늘의 전략', 'p-today-howto', '0% 70%'], ['문제 풀기', 'p-lesen', '0% 0%'], ['오답 기록', 'p-review', '0% 0%']]
-  return (
-    <Frame ctx={ctx} chapter={3} title={<>상황 입력부터 공부와 기록까지<br />한 곳에서 이어지도록 설계함</>} source={SRC.product}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(5, 1fr)', gap: 28 }}>
-        {steps.map(([t, img, pos], i) => (
-          <div key={t}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: i === 2 ? 'var(--g)' : 'var(--t)' }}><span className="num" style={{ color: 'var(--t3)', marginRight: 10 }}>{i + 1}</span>{t}</div>
-            <div style={{ height: 300, overflow: 'hidden', border: `2px solid ${i === 2 ? 'var(--g)' : 'var(--d)'}`, marginTop: 16 }}>
-              <img src={`${base}shots/${img}.png`} alt={t} style={{ width: '100%', height: '100%', objectFit: 'cover', objectPosition: pos }} />
+          <div className="small sub" style={{ marginTop: 8 }}>유럽 공통 언어 기준(CEFR) 6단계 중 네 번째 단계. 읽기·듣기·쓰기·말하기 네 영역을 따로 채점함</div>
+          <div className="bar" style={{ marginTop: 24 }}>이번에 다루는 범위: Lesen · Hören</div>
+          <table className="t" style={{ marginTop: 10 }}>
+            <thead><tr><th>영역</th><th>시간</th><th>구성</th><th>합격 기준</th></tr></thead>
+            <tbody>
+              <tr><td className="b">Lesen 읽기</td><td>65분</td><td>5개 유형 · 30문항</td><td rowSpan={2} style={{ verticalAlign: 'middle' }}>영역별<br />100점 중 60점 이상</td></tr>
+              <tr><td className="b">Hören 듣기</td><td>약 40분</td><td>4개 유형 · 30문항</td></tr>
+            </tbody>
+          </table>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 28, marginTop: 22 }}>
+            <div>
+              <div className="lab" style={{ marginBottom: 6 }}>Lesen 유형</div>
+              {['포럼 글 · 누가 한 말인지 고르기', '기사 · 빈칸에 맞는 문장 넣기', '기사 · 내용 3지선다', '의견 글 · 제목과 연결', '안내문 · 단락 제목 고르기'].map((t, i) => <div key={t} className="small" style={{ padding: '3px 0' }}><b className="muted">T{i + 1}</b>&nbsp; {t}</div>)}
+            </div>
+            <div>
+              <div className="lab" style={{ marginBottom: 6 }}>Hören 유형 (재생 횟수)</div>
+              {['짧은 대화·안내 5개 (1번)', '라디오 인터뷰 (2번)', '토론 · 누가 한 말인지 (1번)', '강연 (2번)'].map((t, i) => <div key={t} className="small" style={{ padding: '3px 0' }}><b className="muted">T{i + 1}</b>&nbsp; {t}</div>)}
             </div>
           </div>
-        ))}
-      </div>
-      <div style={{ position: 'absolute', left: 0, bottom: 0, fontSize: 28, color: 'var(--t2)' }}>
-        매번 상황을 설명하고 자료를 따로 찾지 않아도, <b className="g">같은 사이트에서 매일 이어서 공부</b>할 수 있게 함
+          <div className="small muted" style={{ marginTop: 16 }}>Schreiben(쓰기), Sprechen(말하기)은 제외. 실제로 준비 중인 두 영역에 집중함</div>
+        </Sec>
+        <Sec title="혼자 준비하며 막힌 지점">
+          {pains.map(([k, v], i) => (
+            <div key={k} style={{ display: 'grid', gridTemplateColumns: '44px 170px 1fr', alignItems: 'baseline', padding: '22px 0', borderBottom: '1px solid var(--d)' }}>
+              <span className="b num" style={{ color: i === 3 ? 'var(--g)' : 'var(--t3)' }}>0{i + 1}</span>
+              <span className="b" style={{ color: i === 3 ? 'var(--g)' : 'var(--t)' }}>{k}</span>
+              <span style={{ color: i === 3 ? 'var(--g)' : 'var(--t)', fontWeight: i === 3 ? 700 : 400 }}>{v}</span>
+            </div>
+          ))}
+          <div className="arrow-down" />
+          <div className="bar" style={{ fontSize: 22, padding: '14px 20px' }}>시험이 임박한 Goethe B2 독학 수험생은<br />무엇을 어떻게 공부해야 할지 판단하기 어려움</div>
+        </Sec>
       </div>
     </Frame>
   )
 }
 
-/* 13 구현 1 */
-export function Impl1({ ctx }: P) {
+/* 5 이슈 트리 (전체) */
+export function IssueTree({ ctx }: P) {
+  const RX = 0, RW = 250, LX = 310, LW = 280, MX = 650, MW = 430, VX = 1130, VW = 650
+  const leafY = [40, 110, 180, 270, 340, 410, 500, 570, 640]
+  const H = 60
+  const leaves = ['현재 독일어 수준을 모름', '시험 대비 수준을 모름', '영역별·유형별 약점을 모름', '시험 구성과 출제 유형을 모름', '시험이 요구하는 능력을 모름', '합격 기준과 채점 방식을 모름', 'H3-1 공부법을 찾기 어려움', 'H3-2 공부법이 나에게 맞는지 판단하기 어려움', 'H3-3 연습 자료를 구하기 어려움']
+  const nodes: TNode[] = [
+    { id: 'R', x: RX, y: 270, w: RW, h: 200, kind: 'root', title: '시험이 임박한 독학 수험생은 왜 무엇을 어떻게 공부할지 정하기 어려운가?' },
+    { id: 'H1', x: LX, y: 90, w: LW, h: 100, kind: 'muted', title: 'H1 As-is', small: '현재 상태에 대한 정보 부족' },
+    { id: 'H2', x: LX, y: 320, w: LW, h: 100, kind: 'muted', title: 'H2 To-be', small: '목표 시험에 대한 정보 부족' },
+    { id: 'H3', x: LX, y: 550, w: LW, h: 100, kind: 'path', title: 'H3 How', small: '도달 방법에 대한 정보 부족' },
+    ...leaves.map((t, i) => ({ id: 'l' + i, x: MX, y: leafY[i], w: MW, h: H, kind: (i === 7 ? 'core' : i > 5 ? 'sub2' : 'muted') as TNode['kind'], title: t })),
+  ]
+  const edges: [string, string, boolean][] = [
+    ['R', 'H1', false], ['R', 'H2', false], ['R', 'H3', true],
+    ['H1', 'l0', false], ['H1', 'l1', false], ['H1', 'l2', false],
+    ['H2', 'l3', false], ['H2', 'l4', false], ['H2', 'l5', false],
+    ['H3', 'l6', false], ['H3', 'l8', false], ['H3', 'l7', true],
+  ]
+  const V = (pill: React.ReactNode, text: string) => <div><div style={{ marginBottom: 4 }}>{pill}</div>{text}</div>
   return (
-    <Frame ctx={ctx} chapter={3} title={<>할 일마다 합격자들의 실제 공부법을<br />근거로 함께 보여 줌</>} source={SRC.product}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1120px 1fr', gap: 70 }}>
-        <img className="shot" src={`${base}shots/p-today-howto.png`} alt="오늘의 할 일과 합격자 사례" style={{ width: 1040 }} />
-        <div>
-          <div style={{ fontSize: 30, lineHeight: 1.6 }}>
-            <div style={{ fontWeight: 700 }}>지금 할 것 하나</div>
-            <div className="sub" style={{ fontSize: 26 }}>내 시험일과 공부 시간으로 정함</div>
-            <div style={{ fontWeight: 700, marginTop: 30 }} className="g">합격자들은 이렇게 했어요</div>
-            <div className="sub" style={{ fontSize: 26 }}>실제 후기 문장과 원문 링크</div>
-          </div>
-          <div style={{ marginTop: 50 }}><QR size={170} /></div>
-          <a href={META.productUrl} target="_blank" rel="noreferrer" style={{ display: 'block', marginTop: 14, fontSize: 22, color: 'var(--g)', fontWeight: 600 }}>{META.productUrlShort}</a>
-        </div>
-      </div>
+    <Frame ctx={ctx} chapter={2} title={<>공부 방향을 정하는 데 필요한 정보를 현재·목표·방법으로 나눈 결과,<br />방법이 나에게 맞는지 판단할 근거가 없다는 점을 핵심 원인으로 봄</>}>
+      <Tree nodes={nodes} edges={edges}
+        heads={[{ x: RX, text: 'Root Question' }, { x: LX, text: 'Level 1 · 필요한 정보의 대상' }, { x: MX, text: 'Level 2 · 세부 원인' }, { x: VX, text: '검토 결과' }]}
+        verdicts={[
+          { x: VX, y: 40, w: VW, h: 200, content: V(<span className="pill no">기각</span>, '모의고사를 이미 풀어 봐서 수준과 약점은 어느 정도 알고 있었음. 그런데도 무엇을 할지는 정하지 못함') },
+          { x: VX, y: 270, w: VW, h: 200, content: V(<span className="pill no">기각</span>, '시험 구성과 합격 기준은 Goethe 공식 자료로 바로 확인됨. 구조를 알아도 공부 전략은 나오지 않음') },
+          { x: VX, y: 500, w: VW, h: H, content: <div><span className="pill sub2">보조</span>&nbsp; 계획을 받아도 효과를 믿기 어려움</div> },
+          { x: VX, y: 570, w: VW, h: H, content: <div><span className="pill ok">채택</span>&nbsp; <b className="g">실제 합격자의 방법으로 판단하고 싶어 함</b></div> },
+          { x: VX, y: 640, w: VW, h: H, content: <div><span className="pill sub2">보조</span>&nbsp; 자료가 늘어도 순서와 방법은 막막함</div> },
+        ]} />
+      <div className="small muted" style={{ position: 'absolute', left: 0, bottom: 0 }}>분류 기준 · Level 1: 공부할 행동을 정하는 데 필요한 정보가 무엇에 관한 것인가 · Level 2(How): 방법을 찾는 단계, 고르는 단계, 실행할 자료를 마련하는 단계</div>
     </Frame>
   )
 }
 
-/* 14 구현 2 */
-export function Impl2({ ctx }: P) {
+/* 6 가설 검토 */
+export function Review({ ctx }: P) {
   return (
-    <Frame ctx={ctx} chapter={3} title={<>문제를 풀면 정답 근거와 틀린 이유가 바로 보이고,<br />다음 계획에 반영됨</>} source={<>{SRC.product} · 연습문제는 공식 시험 형식을 참고한 자체 제작 문항</>}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1120px 1fr', gap: 70 }}>
-        <div style={{ height: 560, overflow: 'hidden', border: '1px solid var(--d)' }}>
-          <img src={`${base}shots/p-lesen-result.png`} alt="채점 화면" style={{ width: '100%', display: 'block' }} />
-        </div>
-        <div style={{ fontSize: 30, lineHeight: 1.6 }}>
-          <div style={{ fontWeight: 700 }}>정답 근거 문장 표시</div>
-          <div className="sub" style={{ fontSize: 26 }}>지문 속 근거에 형광 표시</div>
-          <div style={{ fontWeight: 700, marginTop: 30 }}>틀린 이유 기록</div>
-          <div className="sub" style={{ fontSize: 26 }}>어휘 부족, 바꿔 말한 표현 놓침 등</div>
-          <div style={{ fontWeight: 700, marginTop: 30 }} className="g">다음 계획에 반영</div>
-          <div className="sub" style={{ fontSize: 26 }}>가장 많이 틀린 이유에 맞춰 할 일 조정</div>
-        </div>
+    <Frame ctx={ctx} chapter={2} title="수준과 시험 구조는 이미 알고 있었고 자료나 AI 계획으로도 방향이 안 잡혀, 판단 근거 부족을 원인으로 정함">
+      <div className="cols" style={{ gridTemplateColumns: '1fr 1fr' }}>
+        <Sec title="Level 1 검토: 어떤 정보가 부족한가">
+          <div className="bar">이미 알고 있던 것과 모르는 것 구분</div>
+          <table className="t" style={{ marginTop: 10 }}>
+            <thead><tr><th style={{ width: 130 }}>가설</th><th>확인한 사실</th><th style={{ width: 70 }}>판단</th></tr></thead>
+            <tbody>
+              <tr><td className="b">H1 As-is</td><td>모의고사를 풀어 보면서 수준과 약한 유형을 이미 일부 파악함<div className="small sub">→ 수준을 더 정확히 알아도 방향 문제는 그대로임</div></td><td><span className="pill no">기각</span></td></tr>
+              <tr><td className="b">H2 To-be</td><td>시험 구성·출제 유형·합격 기준은 공식 자료에 나와 있음<div className="small sub">→ 구조를 알아도 무엇부터 할지는 나오지 않음</div></td><td><span className="pill no">기각</span></td></tr>
+              <tr className="on"><td className="b g">H3 How</td><td><b>둘 다 알고 있는데도 남은 기간에 무엇을 어떤 순서로 할지 정하지 못함</b><div className="small">→ 이번 라운드에서 더 파고들 대상</div></td><td><span className="pill ok">채택</span></td></tr>
+            </tbody>
+          </table>
+          <div className="note small" style={{ marginTop: 'auto' }}>H1·H2가 없는 문제라는 뜻은 아님. 최초 문제 발견자가 실제로 막힌 지점을 기준으로 이번 라운드에서 먼저 볼 문제를 고름</div>
+        </Sec>
+        <Sec title="Level 2 검토: How 중 어디서 막히는가">
+          <div className="bar">해결책을 가정하고 직접 물어봄</div>
+          <table className="t" style={{ marginTop: 10 }}>
+            <thead><tr><th style={{ width: 230 }}>가정한 해결책</th><th>최초 문제 발견자 답변</th><th style={{ width: 70 }}>판단</th></tr></thead>
+            <tbody>
+              <tr><td>좋은 모의고사 10회분을 무료로 받는다면</td><td><span className="q">그래도 어떤 순서로 어떻게 공부할지 막막할 것 같다</span><div className="small sub">→ 자료 확보만으로는 해결 안 됨</div></td><td><span className="pill sub2">보조</span></td></tr>
+              <tr><td>GPT가 14일 계획을 짜 준다면</td><td><span className="q">그 계획이 실제 합격에 도움이 될지 믿기 어렵다</span><div className="small sub">→ 계획이 있어도 효과를 믿지 못함</div></td><td><span className="pill sub2">보조</span></td></tr>
+              <tr className="on"><td>네이버 합격 후기를 찾아보는 이유</td><td><b className="q g">실제 합격자들의 공부 방법을 알고 싶어서</b><div className="small">→ 실제 경험으로 나에게 맞는지 판단하고 싶어 함</div></td><td><span className="pill ok">채택</span></td></tr>
+            </tbody>
+          </table>
+        </Sec>
       </div>
     </Frame>
   )
 }
 
-/* 15 검증 설계 */
-export function Validation({ ctx }: P) {
-  return (
-    <Frame ctx={ctx} chapter={4} title={<>서로 다르게 준비한 응시 경험자 두 명에게<br />직접 써 보게 함</>} source={SRC.interview}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80 }}>
-        {(['A', 'B'] as const).map((k) => (
-          <div key={k} style={{ borderTop: '4px solid var(--g)', paddingTop: 24 }}>
-            <div className="lab g">User {k}</div>
-            <div style={{ fontSize: 56, fontWeight: 800, marginTop: 6 }}>{USERS[k].name}</div>
-            <div style={{ fontSize: 32, fontWeight: 600, marginTop: 6 }}>Goethe B2 응시 경험 · {USERS[k].type}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0, fontSize: 30 }}>
-        <span className="lab" style={{ marginRight: 24 }}>방법</span>대면 인터뷰 후 machbar를 직접 사용하고, 학습 방향에 도움이 되는지 물음
-      </div>
-    </Frame>
-  )
-}
-
-/* 16 실제 목소리 */
-export function Voice({ ctx }: P) {
-  const v = [
-    { k: 'A' as const, before: '공부법과 자료를 혼자 찾기 번거로워 학원을 다녔지만, 비용과 이동이 부담됐어요.', after: '실제 합격 수기를 바탕으로 구성되어 있다는 점에서 믿을 만하다고 생각했어요.', extra: '다만 모의고사가 실제 괴테 시험과 비슷할지는 조금 우려돼요.' },
-    { k: 'B' as const, before: '시간이 없어 교재 한 권으로 독학했고, 괴테 시험은 공부할 경로가 많지 않았어요.', after: '공부 방향성을 잡기에 좋은 것 같아요. 이런 서비스가 있었다면 좀 더 계획적으로 공부할 수 있었을 것 같아요.', extra: '' },
+/* 7 솔루션 트리 */
+export function SolutionTree({ ctx }: P) {
+  const nodes: TNode[] = [
+    { id: 'R', x: 0, y: 260, w: 250, h: 190, kind: 'root', title: '공부법이 나에게 맞는지 판단할 근거를 어디서 얻을 것인가?' },
+    { id: 'S1', x: 310, y: 40, w: 340, h: 110, kind: 'muted', title: 'S1 전문가 지식', small: '강사 지도, 학원 상담, 공식 가이드' },
+    { id: 'S2', x: 310, y: 300, w: 340, h: 110, kind: 'path', title: 'S2 다른 수험생의 실제 경험', small: '국내외 후기, 준비 기간, 공부법, 결과' },
+    { id: 'S3', x: 310, y: 560, w: 340, h: 110, kind: 'muted', title: 'S3 나의 학습 경험', small: '직접 해 보고 성적 비교' },
+    { id: 'A', x: 720, y: 230, w: 420, h: 100, kind: 'muted', title: 'S2-1 후기를 모아서 보여 주기', small: '비교하고 결정하는 건 여전히 수험생 몫' },
+    { id: 'B', x: 720, y: 380, w: 420, h: 100, kind: 'core', title: 'S2-2 내 상황에 맞춘 전략 제안', small: '후기를 구조화해 내 조건과 연결' },
+    { id: 'M', x: 1210, y: 380, w: 220, h: 100, kind: 'core', title: 'machbar' },
   ]
   return (
-    <Frame ctx={ctx} chapter={4} title={<>두 사람 모두 실제 합격 경험을 바탕으로 한<br />전략에 긍정적으로 반응함</>} source={SRC.interview}>
-      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 90 }}>
-        {v.map((u) => (
-          <div key={u.k}>
-            <div style={{ fontSize: 26, fontWeight: 700 }}>{USERS[u.k].name}<span className="muted" style={{ fontWeight: 500, marginLeft: 14 }}>{USERS[u.k].type}</span></div>
-            <div className="sub" style={{ fontSize: 26, marginTop: 18, lineHeight: 1.6 }}>{u.before}</div>
-            <div className="q g" style={{ fontSize: 36, fontWeight: 700, lineHeight: 1.45, marginTop: 34 }}>{u.after}</div>
-            {u.extra && <div className="q" style={{ fontSize: 26, color: 'var(--t2)', marginTop: 26 }}>{u.extra}</div>}
+    <Frame ctx={ctx} chapter={2} title="시간과 비용이 제한된 상황에서, 다른 수험생의 실제 경험을 내 상황에 맞는 전략으로 바꿔 주는 방식을 택함">
+      <Tree nodes={nodes} edges={[['R', 'S1', false], ['R', 'S3', false], ['R', 'S2', true], ['S2', 'A', false], ['S2', 'B', true], ['B', 'M', true]]}
+        heads={[{ x: 0, text: 'Root Question' }, { x: 310, text: 'Level 1 · 근거를 어디서 얻나' }, { x: 720, text: 'Level 2 · 경험을 어떻게 쓰나' }, { x: 1210, text: '최종 해결 방식' }]}
+        verdicts={[
+          { x: 720, y: 40, w: 1060, h: 110, content: <div><span className="pill no">보조</span>&nbsp; 전문 지식은 확실하지만 개인 지도를 계속 받기엔 비용과 시간이 큼. <span className="sub">공식 시험 정보만 보조 근거로 사용</span></div> },
+          { x: 720, y: 560, w: 1060, h: 110, content: <div><span className="pill no">보조</span>&nbsp; 내 결과가 반영되지만 시험이 코앞이라 결과가 쌓일 시간이 없음. <span className="sub">연습 기록으로 계획을 조정하는 데만 사용</span></div> },
+          { x: 1460, y: 300, w: 320, h: 260, content: <div className="small">시행착오를 겪기 전에 다른 수험생의 과정을 참고할 수 있고, 공개 후기라 바로 모을 수 있음. 여기에 <b>내 상황과의 연결</b>을 더해 바로 공부할 수 있게 함</div> },
+        ]} />
+    </Frame>
+  )
+}
+
+/* 8 가설 */
+export function Hypothesis({ ctx }: P) {
+  return (
+    <Frame ctx={ctx} chapter={2} title="실제 수험 사례와 추천 근거가 붙은 계획이 공부 방향에 대한 확신을 높일 것이라는 가설을 세움">
+      <div className="cols" style={{ gridTemplateColumns: '1.1fr 1fr' }}>
+        <Sec title="가설">
+          <div className="bar">원인 가설</div>
+          <p style={{ margin: '14px 4px 26px' }}>시험이 임박한 Goethe B2 독학 수험생은 학습 계획이 없어서라기보다, <b>그 계획이 내 상황에서 효과가 있을지 판단할 근거가 없어서</b> 전략을 고르지 못함</p>
+          <div className="bar">솔루션 가설</div>
+          <p style={{ margin: '14px 4px 0' }} className="b g">실제 수험 사례와 추천 근거가 제공된 맞춤형 학습 계획은 일반적인 맞춤형 학습 계획보다 수험생의 학습 방향에 대한 확신을 높일 것이다.</p>
+        </Sec>
+        <Sec title="이 가설을 고른 이유와 기대 반응">
+          <div className="bar light">고른 이유</div>
+          <div style={{ margin: '8px 0 22px' }}>
+            <Row k="자료만 제공" v="연습 자료를 줘도 방향을 못 정함 (H3-3)" />
+            <Row k="AI 계획만 제공" v="계획의 효과를 믿지 못함 (H3-1)" />
+            <Row k="합격 후기" v="실제 경험으로 판단하고 싶어 함 (H3-2)" on />
           </div>
-        ))}
+          <div className="bar light">사용자에게 기대하는 반응</div>
+          <ul style={{ margin: '12px 0 0', paddingLeft: 24 }}>
+            <li>내 상황에 맞는 공부법을 알 수 있다</li>
+            <li>합격자 경험이 근거라서 추천을 믿을 수 있다</li>
+            <li>남은 기간에 무엇을 할지 분명해진다</li>
+          </ul>
+        </Sec>
       </div>
     </Frame>
   )
 }
 
-/* 17 예상과 실제 */
+/* 9 기능 설계 */
+export function Design({ ctx }: P) {
+  const rows = [
+    ['나에게 맞는 공부법을 모름', '시험일·영역·공부 시간을 넣으면 날짜별 계획을 만들고, 할 일마다 합격자 공부법과 추천 이유를 함께 보여 줌', '무엇을 왜 하는지 알고 시작', true],
+    ['한국어 후기가 적음', '국내외 Goethe B2 후기 26건 모음 (한국어 6, 영어 8, 일본어 12)', '국내 자료 밖의 경험까지 확인', false],
+    ['해외 후기가 흩어져 있음', '준비 기간·결과·공부법을 같은 기준으로 정리한 한국어 요약과 원문 링크', '따로 찾고 번역하는 수고 감소', false],
+    ['연습 자료가 부족함', 'Lesen·Hören 유형별 자체 제작 문제 60문항, 자동 채점과 정답 근거 표시', '바로 공부 시작', false],
+    ['푼 결과를 다음에 못 씀', '오답 자동 저장, 틀린 이유 기록, 기록에 맞춰 다음 계획 조정', '내 상태에 맞게 계획 수정', false],
+  ] as const
+  const flow = ['내 상황 입력', '합격 후기 확인', '오늘의 전략 확인', 'Lesen·Hören 문제 풀기', '오답과 결과 기록']
+  return (
+    <Frame ctx={ctx} chapter={3} title="핵심 원인에는 맞춤 전략 기능을, 독학 중 겪은 나머지 어려움에는 보조 기능을 연결함">
+      <div className="cols" style={{ gridTemplateColumns: '1fr 380px' }}>
+        <Sec title="문제와 기능 연결">
+          <table className="t">
+            <thead><tr><th style={{ width: 250 }}>문제</th><th>machbar 기능</th><th style={{ width: 250 }}>기대 효과</th></tr></thead>
+            <tbody>
+              {rows.map(([p, f, v, on]) => (
+                <tr key={p} className={on ? 'on' : ''}>
+                  <td className="b">{p}{on && <div><span className="pill ok" style={{ marginTop: 6 }}>핵심 기능</span></div>}</td>
+                  <td style={{ fontWeight: on ? 700 : 400, color: on ? 'var(--g)' : 'var(--t)' }}>{f}</td>
+                  <td className="sub">{v}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </Sec>
+        <Sec title="사용 흐름">
+          {flow.map((f, i) => (
+            <div key={f}>
+              <div className={i === 2 ? 'bar' : 'bar light'} style={{ textAlign: 'left', paddingLeft: 20 }}><span style={{ opacity: 0.7, marginRight: 10 }}>{i + 1}</span>{f}</div>
+              {i < 4 && <div style={{ textAlign: 'center', color: 'var(--t3)', lineHeight: '30px' }}>↓</div>}
+            </div>
+          ))}
+          <div className="small sub" style={{ marginTop: 18 }}>입력한 상황과 기록이 남아 있어서, 매번 상황을 다시 설명하지 않고 같은 사이트에서 이어서 공부할 수 있게 함</div>
+        </Sec>
+      </div>
+    </Frame>
+  )
+}
+
+/* 10 구현 화면 */
+export function Impl({ ctx }: P) {
+  return (
+    <Frame ctx={ctx} chapter={3} title="오늘 할 공부와 합격자들의 공부법을 함께 보여 주고, 문제 풀이 결과를 다음 계획에 반영하도록 구현함">
+      <div className="cols" style={{ gridTemplateColumns: '1fr 1fr', gap: 48 }}>
+        <Sec title="오늘의 학습 전략">
+          <div className="bar">할 일 + 합격자들은 이렇게 했어요</div>
+          <img className="shot" style={{ marginTop: 14 }} src={`${base}shots/p-today-howto.png`} alt="오늘의 학습 전략 화면" />
+          <ul className="small" style={{ margin: '14px 0 0', paddingLeft: 22 }}>
+            <li>시험일과 공부 시간으로 정한 <b>지금 할 일 하나</b>를 먼저 보여 줌</li>
+            <li>할 일과 연결된 공부법을 <b>실제 후기 문장과 원문 링크</b>로 제시</li>
+          </ul>
+        </Sec>
+        <Sec title="문제 풀기와 오답 관리">
+          <div className="bar">Lesen·Hören 유형별 연습</div>
+          <div style={{ height: 455, overflow: 'hidden', marginTop: 14, border: '1px solid var(--d)', borderRadius: 6 }}>
+            <img src={`${base}shots/p-lesen-result.png`} alt="채점 화면" style={{ width: '100%', display: 'block' }} />
+          </div>
+          <ul className="small" style={{ margin: '14px 0 0', paddingLeft: 22 }}>
+            <li>채점하면 지문 속 <b>정답 근거 문장</b>과 오답이 틀린 이유를 표시</li>
+            <li>틀린 이유를 고르면 <b>다음 계획의 할 일</b>이 바뀜 · 공식 형식을 참고한 자체 제작 문제</li>
+          </ul>
+        </Sec>
+      </div>
+      <div style={{ position: 'absolute', right: 0, top: -12, display: 'flex', alignItems: 'center', gap: 12 }}>
+        <a href={META.productUrl} target="_blank" rel="noreferrer" className="small g b">{META.productUrlShort}</a>
+        <QR size={64} />
+      </div>
+    </Frame>
+  )
+}
+
+/* 11 검증 */
+export function Validation({ ctx }: P) {
+  const flow = ['기존 준비 방식 질문', '준비하며 겪은 어려움 질문', 'machbar 직접 사용', '도움이 됐는지, 아쉬운 점은 무엇인지 질문']
+  const v = [
+    { k: 'A' as const, way: '독일어는 할 줄 알았지만 시험 공부법을 몰라 학원 수강', before: '공부 방법이나 자료를 혼자 찾는 게 복잡하고 귀찮아서 학원을 다녔는데, 비용도 많이 들고 오가는 것도 힘들었어요.', after: '이런 서비스가 있었다면 유용했을 것 같아요. 실제 합격 수기를 바탕으로 구성되어 있다는 점에서 믿을 만하다고 생각했어요.', extra: '다만 제공되는 모의고사가 실제 괴테 시험과 비슷하게 구성되어 있을지는 조금 우려돼요.' },
+    { k: 'B' as const, way: '시간이 없어 교재 한 권으로 독학, 재응시 후 한 과목 남음', before: '괴테 시험은 공부할 수 있는 경로가 많지 않다는 점이 아쉬웠어요.', after: '공부 방향성을 잡기에 좋은 것 같아요. 이런 서비스가 있었다면 좀 더 계획적으로 공부할 수 있었을 것 같고, 혼자 준비하는 부담감도 줄었을 것 같아요.', extra: '' },
+  ]
+  return (
+    <Frame ctx={ctx} chapter={4} title="학원형과 독학형 응시 경험자 모두, 합격 경험을 바탕으로 한 전략이 믿을 만하고 방향 잡기에 좋다고 답함">
+      <div className="cols" style={{ gridTemplateColumns: '440px 1fr' }}>
+        <Sec title="검증 방법">
+          <div className="bar">대면 인터뷰 + 실제 사용</div>
+          <table className="t" style={{ marginTop: 10 }}>
+            <tbody>
+              <tr><td className="b g">User A</td><td>{USERS.A.name} · 여성<br />Goethe B2 응시 · 학원 수강형</td></tr>
+              <tr><td className="b g">User B</td><td>{USERS.B.name} · 여성<br />Goethe B2 응시 · 독학형</td></tr>
+            </tbody>
+          </table>
+          <div className="lab" style={{ margin: '20px 0 6px' }}>진행 순서</div>
+          {flow.map((f, i) => <div key={f} style={{ padding: '6px 0' }}><b className="g">{i + 1}</b>&nbsp;&nbsp;{f}</div>)}
+          <div className="note small" style={{ marginTop: 'auto' }}>확인할 가설: 실제 사례와 추천 근거가 붙은 맞춤 계획이 공부 방향에 대한 확신을 높이는가</div>
+        </Sec>
+        <Sec title="사용자 반응">
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 36, flex: 1 }}>
+            {v.map((u) => (
+              <div key={u.k} style={{ display: 'flex', flexDirection: 'column' }}>
+                <div className="bar">{USERS[u.k].name} · {USERS[u.k].type}</div>
+                <div className="small sub" style={{ marginTop: 12 }}>{u.way}</div>
+                <div className="lab" style={{ marginTop: 18 }}>사용 전</div>
+                <div className="q small" style={{ marginTop: 4 }}>{u.before}</div>
+                <div className="lab g" style={{ marginTop: 18 }}>사용 후</div>
+                <div className="q b g" style={{ marginTop: 4, fontSize: 22 }}>{u.after}</div>
+                {u.extra && <><div className="lab" style={{ marginTop: 18 }}>아쉬운 점</div><div className="q small" style={{ marginTop: 4 }}>{u.extra}</div></>}
+              </div>
+            ))}
+          </div>
+          <div className="small muted" style={{ marginTop: 10 }}>인터뷰 내용을 바탕으로 재구성한 답변</div>
+        </Sec>
+      </div>
+    </Frame>
+  )
+}
+
+/* 12 예상과 실제 */
 export function Compare({ ctx }: P) {
   const rows = [
-    ['시험용 공부 정보 찾기가 어렵다', '학원형, 독학형 모두 같은 어려움', '확인', false],
-    ['실제 경험 기반 전략은 믿을 만하다', '합격 수기 기반이라 믿을 만하다', '확인', false],
-    ['무엇을 공부할지 분명해진다', '방향성을 잡기 좋고 더 계획적으로 공부했을 것', '확인', false],
-    ['연습 자료로 바로 공부할 수 있다', '모의고사가 실제 시험과 비슷할지 우려', '새 발견', true],
+    ['문제가 실제로 있는가', '시험용 공부법과 자료를 찾기 어려울 것', '학원형은 혼자 찾기 번거로워 학원을 택했고, 독학형은 공부할 경로가 적다고 느낌', '공부 방식이 달라도 같은 어려움', 'ok'],
+    ['전략을 믿을 수 있는가', '합격 경험 기반이면 추천을 믿을 것', `${USERS.A.name}: 합격 수기 기반이라 믿을 만하다`, '수험 경험을 근거로 쓰는 방식이 신뢰에 도움', 'ok'],
+    ['방향이 잡히는가', '무엇을 할지 분명해질 것', `${USERS.B.name}: 방향성 잡기에 좋고, 더 계획적으로 공부했을 것`, '방향 설정과 독학 부담 완화에 긍정적', 'ok'],
+    ['바로 공부할 수 있는가', '연습 문제로 바로 이어질 것', `${USERS.A.name}: 모의고사가 실제 시험과 비슷할지 우려`, '전략뿐 아니라 문제의 시험 적합성도 중요', 'new'],
   ] as const
   return (
-    <Frame ctx={ctx} chapter={4} title={<>전략에 대한 신뢰는 확인했고,<br />연습문제의 시험 적합성이라는 새 과제를 발견함</>} source={SRC.interview}>
-      <div style={{ display: 'grid', gridTemplateColumns: '640px 1fr 160px', fontSize: 22, color: 'var(--t3)', fontWeight: 600, paddingBottom: 12 }}>
-        <span>예상</span><span>실제 반응</span><span style={{ textAlign: 'right' }}>판단</span>
+    <Frame ctx={ctx} chapter={4} title="전략에 대한 신뢰와 방향 설정은 긍정적으로 확인했고, 연습문제가 실제 시험과 맞는지가 새 과제로 나옴">
+      <table className="t" style={{ fontSize: 20 }}>
+        <thead><tr><th style={{ width: 250 }}>확인한 것</th><th style={{ width: 330 }}>예상</th><th>실제 반응</th><th style={{ width: 400 }}>판단</th></tr></thead>
+        <tbody>
+          {rows.map(([a, e, r, j, k]) => (
+            <tr key={a} className={k === 'new' ? 'on' : ''}>
+              <td className="b">{a}</td><td className="sub">{e}</td><td>{r}</td>
+              <td><span className={`pill ${k === 'new' ? 'ok' : 'sub2'}`}>{k === 'new' ? '새로 발견' : '확인'}</span>&nbsp; {j}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="box" style={{ position: 'absolute', left: 0, right: 0, bottom: 0, display: 'grid', gridTemplateColumns: '180px 1fr', alignItems: 'center' }}>
+        <span className="b g">가설 판단</span>
+        <span>사용자 2명의 인터뷰에서 <b>실제 수험 경험을 근거로 한 전략</b>과 <b>방향 설정</b>에 대한 긍정적인 반응을 확인함. 핵심 가설을 부분적으로 지지하는 정성적 결과로 판단함</span>
       </div>
-      <div className="rows">
-        {rows.map(([e, a, j, on]) => (
-          <div key={e} style={{ gridTemplateColumns: '640px 1fr 160px' }}>
-            <span style={{ fontSize: 28, color: 'var(--t2)' }}>{e}</span>
-            <span style={{ fontSize: 29, fontWeight: 600 }}>{a}</span>
-            <span style={{ fontSize: 30, fontWeight: 700, textAlign: 'right', color: on ? 'var(--g)' : 'var(--t)' }}>{j}</span>
-          </div>
-        ))}
-      </div>
-      <div style={{ position: 'absolute', left: 0, bottom: 0, fontSize: 26, color: 'var(--t2)' }}>핵심 가설을 부분적으로 지지하는 정성적 반응을 확인함</div>
     </Frame>
   )
 }
 
-/* 18 다음 라운드 */
+/* 13 다음 라운드 */
 export function Next({ ctx }: P) {
+  const todo = ['Goethe 공식 시험 유형과 자체 제작 문제의 구성 비교', '유형별 문항 구조와 지문 형식 검토', '실제 시험과 같은 풀이 환경 보강 (시간, 재생 횟수, 답안 작성)', '정답과 해설을 더 명확하게 정리', 'Goethe B2 응시 경험자에게 문제 평가 받기']
   return (
-    <Frame ctx={ctx} chapter={5} title={<>다음 라운드는 연습문제가 실제 시험과<br />얼마나 같은지에 집중함</>} source={SRC.interview}>
-      <div style={{ fontSize: 44, fontWeight: 700, lineHeight: 1.45, letterSpacing: '-0.035em' }}>
-        무엇을 공부할지에 대한 믿음과<br /><span className="g">무엇으로 공부할지에 대한 믿음은 다름</span>
-      </div>
-      <div style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }}>
-        <div className="lab g">Round 3 · 학습 콘텐츠의 시험 적합성 강화</div>
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 40, marginTop: 16, fontSize: 30, fontWeight: 600 }}>
-          <span>공식 유형과 문항 구조 비교</span><span>실제 시험과 같은 풀이 환경</span><span>응시 경험자의 문제 평가</span>
-        </div>
+    <Frame ctx={ctx} chapter={5} title="무엇을 공부할지 못지않게 무엇으로 공부하는지도 중요하다고 보고, 다음 라운드는 문제의 시험 적합성에 집중함">
+      <div className="cols" style={{ gridTemplateColumns: '1fr 1fr' }}>
+        <Sec title="Round 2에서 알게 된 것">
+          <Row k="출발점" v="공부법이 나에게 맞는지 판단할 근거가 없음" />
+          <Row k="해결 방향" v="실제 수험 경험을 내 상황에 맞춘 전략으로 제공" />
+          <Row k="검증 결과" v="전략에 대한 신뢰와 방향 설정에 긍정적 반응" />
+          <Row k="새로 발견" v="연습문제가 실제 시험과 비슷한지에 대한 우려" on />
+          <div className="arrow-down" />
+          <div className="bar" style={{ padding: '16px 20px', fontSize: 23 }}>전략에 대한 신뢰와 학습 콘텐츠에 대한 신뢰는 별개임</div>
+          <div className="small sub" style={{ marginTop: 10, textAlign: 'center' }}>계속 쓰려면 무엇을 공부할지뿐 아니라 무엇으로 공부하는지도 믿을 수 있어야 함</div>
+        </Sec>
+        <Sec title="Round 3 계획">
+          <div className="bar">학습 콘텐츠의 시험 적합성 강화</div>
+          <ol style={{ margin: '14px 0 0', paddingLeft: 26 }}>
+            {todo.map((t) => <li key={t} style={{ padding: '9px 0', borderBottom: '1px solid var(--d)' }}>{t}</li>)}
+          </ol>
+          <div className="box" style={{ marginTop: 'auto' }}>
+            <span className="b g">다시 확인할 것</span>&nbsp;&nbsp;응시 경험자가 개선한 문제를 풀어 보고 실제 시험과 비슷하다고 느끼는가
+          </div>
+        </Sec>
       </div>
     </Frame>
   )

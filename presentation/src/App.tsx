@@ -1,25 +1,20 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type FC } from 'react'
 import type { FrameCtx } from './frame'
-import { Cover, Contents, Pivot, Exam, Problem, IssueTree, Select1, Select2, SolutionTree, Hypothesis, Design, Flow, Impl1, Impl2, Validation, Voice, Compare, Next } from './slides'
+import { Cover, Contents, Pivot, Problem, IssueTree, Review, SolutionTree, Hypothesis, Design, Impl, Validation, Compare, Next } from './slides'
 
 type S = { C: FC<{ ctx: FrameCtx }>; chapter: number | null; title: string }
 const SLIDES: S[] = [
   { C: Cover, chapter: null, title: '표지' },
   { C: Contents, chapter: null, title: '목차' },
   { C: Pivot, chapter: 1, title: '피벗' },
-  { C: Exam, chapter: 1, title: '시험 배경' },
   { C: Problem, chapter: 1, title: '문제 발견' },
-  { C: IssueTree, chapter: 2, title: '이슈 트리' },
-  { C: Select1, chapter: 2, title: '가설 선택 1' },
-  { C: Select2, chapter: 2, title: '가설 선택 2' },
+  { C: IssueTree, chapter: 2, title: '로직트리' },
+  { C: Review, chapter: 2, title: '가설 검토' },
   { C: SolutionTree, chapter: 2, title: '솔루션 트리' },
-  { C: Hypothesis, chapter: 2, title: '핵심 가설' },
+  { C: Hypothesis, chapter: 2, title: '가설' },
   { C: Design, chapter: 3, title: '기능 설계' },
-  { C: Flow, chapter: 3, title: '사용 흐름' },
-  { C: Impl1, chapter: 3, title: '구현 1' },
-  { C: Impl2, chapter: 3, title: '구현 2' },
-  { C: Validation, chapter: 4, title: '검증 설계' },
-  { C: Voice, chapter: 4, title: '사용자 반응' },
+  { C: Impl, chapter: 3, title: '구현 화면' },
+  { C: Validation, chapter: 4, title: '사용자 검증' },
   { C: Compare, chapter: 4, title: '예상과 실제' },
   { C: Next, chapter: 5, title: '다음 라운드' },
 ]
