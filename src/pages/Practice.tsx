@@ -8,6 +8,8 @@ import { useShowEvidence } from '../lib/ab'
 import { STRATEGY_PLAIN } from '../data/howto'
 import LesenExam from '../components/LesenExam'
 import HoerenExam from '../components/HoerenExam'
+import LesenExamR2 from '../components/legacy/LesenExamR2'
+import HoerenExamR2 from '../components/legacy/HoerenExamR2'
 import type { LesenSet, HoerenSet } from '../data/practice/types'
 
 export default function Practice() {
@@ -20,7 +22,7 @@ export default function Practice() {
       <header className="page-head">
         <div>
           <h1>문제 풀기</h1>
-          <p>{meta.note} <b>실전처럼</b>은 시험과 같은 시간·재생 횟수로, <b>연습 모드</b>는 시간 제한 없이 다시 듣고 스크립트를 보며 풀어요.</p>
+          <p>{meta.note} <b>실전 모드</b>는 시험처럼 시간·재생 횟수를 지키고 해설은 제출 뒤에 보여 줘요. <b>학습 모드</b>는 문항마다 정답을 확인하고, 본문 단어를 눌러 뜻을 보고 단어장에 저장할 수 있어요.</p>
         </div>
         <div className="seg">
           <button className={mod === 'lesen' ? 'on' : ''} onClick={() => setMod('lesen')}>Lesen</button>
@@ -57,11 +59,13 @@ export default function Practice() {
                 {t.confidenceNote && <div className="xs muted" style={{ marginTop: 4 }}>{t.confidenceNote}</div>}
               </details>
               <div className="teil-actions">
-                {sets.map((s) => (
+                {[...sets].sort((a, b) => (a.quality === 'round3-reviewed' ? -1 : 0) - (b.quality === 'round3-reviewed' ? -1 : 0)).map((s) => (
                   <div key={s.id} className="stack-sm" style={{ marginTop: 0 }}>
-                    <div className="xs muted">{s.title}</div>
-                    <button className="btn primary sm" onClick={() => navigate(`/practice/run/${s.id}?mode=exam`)}>실전처럼 풀기</button>
-                    <button className="btn sm" onClick={() => navigate(`/practice/run/${s.id}?mode=study`)}>연습 모드</button>
+                    <div className="xs muted">{s.id.endsWith('-B') ? <b className="setb">세트 B · 개선판</b> : '세트 A'} · <span className="de">{s.title}</span></div>
+                    <div className="row" style={{ gap: 6 }}>
+                      <button className="btn primary sm" onClick={() => navigate(`/practice/run/${s.id}?mode=exam`)}>실전 모드</button>
+                      <button className="btn sm" onClick={() => navigate(`/practice/run/${s.id}?mode=study`)}>학습 모드</button>
+                    </div>
                   </div>
                 ))}
                 {last && <div className="xs muted num">최근 {last.correct}/{last.total} · {last.date.slice(5, 10)}</div>}
@@ -85,7 +89,7 @@ export default function Practice() {
           ))}
         </div>
         <p className="small muted" style={{ marginTop: 10 }}>
-          현재는 Teil별 세트 A만 수록되어 있어 전체 모의고사도 같은 문제로 구성됩니다. 공식 모델테스트는 <a className="link" href="#/resources">자료 페이지</a>에서 열 수 있습니다. 데이터 구조는 세트 B, C…를 추가하면 바로 늘어나도록 설계되어 있습니다.
+          <b>세트 B(개선판)</b>는 Round 3에서 CEFR B2 기준과 공식 모델테스트 출제 형식을 바탕으로 어휘·문장 수준, 바꿔 말하기, 오답 설계를 다시 만든 문항입니다. 별도 AI 검토를 거쳤지만 전문가 검토는 받지 않았습니다. 공식 모델테스트는 <a className="link" href="#/resources">자료 페이지</a>에서 열 수 있습니다.
         </p>
       </section>
       <p className="footer-note">모든 연습문제는 machbar가 공식 모델테스트 형식을 참고해 자체 제작한 비공식 문항(AI 제작)입니다. Goethe-Institut 기출이 아니며 실제 시험과 같은 난이도를 보장하지 않습니다.</p>
@@ -93,18 +97,28 @@ export default function Practice() {
   )
 }
 
-export function RunSet({ setId, mode, taskId }: { setId: string; mode: 'exam' | 'study'; taskId?: string }) {
+/** ui = 'legacy'이면 Round 2 화면(비교 연구 모드 버전 A·B 전용) */
+export function RunSet({ setId, mode, taskId, ui }: { setId: string; mode: 'exam' | 'study'; taskId?: string; ui?: 'legacy' | 'cbt' }) {
   const set = getSet(setId)
   if (!set) return <div className="main"><p>세트를 찾을 수 없습니다.</p></div>
   const title = `${set.module === 'lesen' ? 'Lesen' : 'Hören'} Teil ${set.teil} · ${set.id}`
-  if (set.module === 'lesen') return <LesenExam key={`${setId}-${mode}`} sets={[set as LesenSet]} mode={mode} taskId={taskId} title={title} />
-  return <HoerenExam key={`${setId}-${mode}`} sets={[set as HoerenSet]} mode={mode} taskId={taskId} title={title} />
+  const key = `${setId}-${mode}-${ui}`
+  if (set.module === 'lesen') {
+    const L = ui === 'legacy' ? LesenExamR2 : LesenExam
+    return <L key={key} sets={[set as LesenSet]} mode={mode} taskId={taskId} title={title} />
+  }
+  const H = ui === 'legacy' ? HoerenExamR2 : HoerenExam
+  return <H key={key} sets={[set as HoerenSet]} mode={mode} taskId={taskId} title={title} />
 }
 
-export function RunMock({ mockId, taskId }: { mockId: string; taskId?: string }) {
+export function RunMock({ mockId, taskId, ui }: { mockId: string; taskId?: string; ui?: 'legacy' | 'cbt' }) {
   const m = MOCK_EXAMS.find((x) => x.id === mockId)
   if (!m) return <div className="main"><p>모의고사를 찾을 수 없습니다.</p></div>
   const sets = m.setIds.map((id) => getSet(id)!)
-  if (m.module === 'lesen') return <LesenExam sets={sets as LesenSet[]} mode="exam" taskId={taskId} title={m.title} totalMinutes={m.minutes} />
-  return <HoerenExam sets={sets as HoerenSet[]} mode="exam" taskId={taskId} title={m.title} />
+  if (m.module === 'lesen') {
+    const L = ui === 'legacy' ? LesenExamR2 : LesenExam
+    return <L sets={sets as LesenSet[]} mode="exam" taskId={taskId} title={m.title} totalMinutes={m.minutes} />
+  }
+  const H = ui === 'legacy' ? HoerenExamR2 : HoerenExam
+  return <H sets={sets as HoerenSet[]} mode="exam" taskId={taskId} title={m.title} />
 }

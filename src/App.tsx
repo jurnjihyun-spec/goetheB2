@@ -11,6 +11,8 @@ import Review from './pages/Review'
 import Resources from './pages/Resources'
 import About from './pages/About'
 import Lab from './pages/Lab'
+import Notebook from './pages/Notebook'
+import Research, { ResearchBadge } from './pages/Research'
 import { EvidenceDrawer } from './components/Evidence'
 
 function hashQuery(): URLSearchParams {
@@ -23,6 +25,7 @@ const NAV: { path: string; label: string; short?: string; evidence?: boolean }[]
   { path: '/plan', label: '공부 계획', short: '계획' },
   { path: '/practice', label: '문제 풀기', short: '문제' },
   { path: '/review', label: '오답노트' },
+  { path: '/notebook', label: '단어장' },
   { path: '/evidence', label: '합격 후기', short: '후기', evidence: true },
   { path: '/resources', label: '자료' },
 ]
@@ -42,12 +45,13 @@ export default function App() {
   if (run) {
     const q = hashQuery()
     return <>
-      <RunSet setId={run.id} mode={q.get('mode') === 'study' ? 'study' : 'exam'} taskId={q.get('task') ?? undefined} />
+      <RunSet setId={run.id} mode={q.get('mode') === 'study' ? 'study' : 'exam'} taskId={q.get('task') ?? undefined} ui={q.get('ui') === 'legacy' ? 'legacy' : 'cbt'} />
+      <ResearchBadge />
       <EvidenceDrawer />
     </>
   }
   const mock = match('/practice/mock/:id', path)
-  if (mock) return <RunMock mockId={mock.id} taskId={hashQuery().get('task') ?? undefined} />
+  if (mock) return <><RunMock mockId={mock.id} taskId={hashQuery().get('task') ?? undefined} ui={hashQuery().get('ui') === 'legacy' ? 'legacy' : 'cbt'} /><ResearchBadge /></>
 
   const needsProfile = !state.profile && (path === '/' || path === '/plan')
   let page
@@ -61,6 +65,8 @@ export default function App() {
   else if (path === '/resources') page = <Resources />
   else if (path === '/about') page = <About />
   else if (path === '/lab') page = <Lab />
+  else if (path === '/notebook') page = <Notebook />
+  else if (path === '/research') page = <Research />
   else page = <div className="empty">페이지를 찾을 수 없습니다. <a className="link" href="#/">오늘의 학습으로</a></div>
 
   const p = state.profile
@@ -89,11 +95,12 @@ export default function App() {
       <main className="main">{page}</main>
 
       <nav className="tabbar" aria-label="하단 메뉴">
-        {nav.filter((n) => n.path !== '/resources').slice(0, 5).map((n) => (
+        {nav.filter((n) => n.path !== '/resources' && n.path !== '/review').slice(0, 5).map((n) => (
           <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''}>{n.short ?? n.label}</a>
         ))}
       </nav>
       <EvidenceDrawer />
+      <ResearchBadge />
       {variant !== 'default' && <span className="variant-badge">TEST {variant}</span>}
     </div>
   )

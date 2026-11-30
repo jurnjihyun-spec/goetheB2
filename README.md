@@ -3,7 +3,8 @@
 Goethe-Zertifikat B2 Lesen·Hören 독학 수험생을 위한 실제 수험 경험 기반 학습 플랫폼. (이전 이름: machbar)
 
 **사이트: https://jurnjihyun-spec.github.io/goetheB2/**  
-**AIP02 Round 2 발표자료: https://jurnjihyun-spec.github.io/goetheB2/deck/** (소스: [`presentation/`](presentation/))
+**AIP02 Round 2 발표자료: https://jurnjihyun-spec.github.io/goetheB2/deck/** (소스: [`presentation/`](presentation/))  
+**AIP02 Round 3 개선 기록: [`docs/round3/`](docs/round3/)** (Round 2 상태는 `round2-baseline` 브랜치에 보존)
 
 > 시험이 얼마 남지 않은 Goethe-Zertifikat B2 독학 수험생이 **무엇을 · 왜 · 어디서** 공부할지 바로 정하고, 그 자리에서 학습을 시작·기록하도록 돕는 웹 서비스.
 > Evidence(실제 수험 경험·공식 정보) → Strategy(규칙 기반 맞춤 계획) → Action(연습·채점·오답 기록)을 하나의 흐름으로 연결한다.
@@ -209,6 +210,15 @@ npm run gen:audio  # (선택) 듣기 대체 음원 재생성 — espeak-ng, ffmp
 ---
 
 ## 6. 자체 제작 연습문제 (`src/data/practice/`)
+
+### Round 3 개선 세트 B (`src/data/practice/setB/`)
+- Round 3 사용자 인터뷰("단어 수준이 조금 쉬운 것 같음. paraphrasing이나 낚시용 어휘가 필요할 듯")를 바탕으로 Lesen 1–5·Hören 1–4를 다시 만든 세트. Teil별 파일에서 따로 작성·검토했다.
+- 문항마다 확장 해설(`ItemDetail`): 근거·정답의 한국어 뜻, 바꿔 쓰기 유형 A~E, 오답마다 유형과 이유, 핵심 어휘(`src/data/lexicon.ts` 262개 표제어), 헷갈리는 말.
+- 별도 AI 검토 에이전트의 Teil별 검토를 반영했다(전문가 검토 아님). 근거·결과: [`docs/round3/`](docs/round3/).
+- 진단 스크립트: `npx tsx scripts/diagnose.ts A|B [lesen|hoeren]` (근거↔정답 겹침, 정답 길이 단서, 지문 기반 오답 비율, 문장 길이 등).
+- 화면: CBT 실전 모드(시작 화면·번호판·미응답 표시·글자 크기·제출 확인·자동 제출), 학습 모드(문항별 정답 확인·본문 단어 조회), 단어장·플래시카드(`#/notebook`), 비교 연구 모드(`#/research`, 일반 메뉴 미노출).
+
+### Round 2 세트 A
 - Lesen Teil 1–5 각 1세트(30문항), Hören Teil 1–4 각 1세트(30문항, 스크립트 포함). 전체 모의고사 = 세트 묶음(`MOCK_EXAMS`). 세트를 추가하면 자동으로 늘어나는 구조다.
 - 문항마다 정답·근거 문장(원문 부분 문자열)·해설·오답 선택지 이유·바꿔 말하기 쌍이 있다. 세트마다 어휘가 있다.
 - **비공식 AI 제작 문항**이며 기출이 아니다. 화면마다 고지한다. 공식 모델테스트의 Teil 구성만 참고했다.
@@ -218,6 +228,7 @@ npm run gen:audio  # (선택) 듣기 대체 음원 재생성 — espeak-ng, ffmp
 1. **기기 독일어 TTS(SpeechSynthesis)** 우선. 화자 성별에 맞는 음성을 고르고, 음성이 하나뿐이면 음높이로 화자를 구분한다. Chrome의 긴 발화 중단 문제를 피하려고 문장 단위로 재생한다.
 2. 독일어 음성이 없는 기기 → **espeak-ng로 미리 만든 대체 음원**(`public/audio/*.mp3`, 54개 구간, 3.7MB). 기계음이라는 안내와 함께 공식 음원으로 보완하라고 표시한다. espeak-ng는 GPLv3 소프트웨어이고, 생성된 음성 파일에는 라이선스 제약이 없다.
 3. 실전 모드: 공식 읽기 시간 카운트다운 → 자동 재생, 정해진 횟수(1/2회)만, 일시정지 없음. 학습 모드: 텍스트·문장 단위 반복 재생, 속도 0.75–1.1×, 스크립트 보기. 채점 후: 스크립트에 근거 문장 하이라이트.
+- Round 3: 화자별로 다른 음성(부족하면 음높이·속도로 구분), 화자 전환 간격, 라디오 징글·안내 차임(Web Audio 합성), 실전 진행에 지시문 안내와 답 확인 시간 추가. 세트 B 대체 음원은 **SVOX Pico**(`pico2wave`, Apache-2.0)로 만들고, 남성 화자는 ffmpeg로 음높이를 낮췄다(`npm run gen:audio`).
 - 검토했지만 쓰지 않은 대안: Piper TTS(Thorsten 음성)는 모델 다운로드 호스트가 차단되어 쓰지 못했다. MBROLA 독일어 음성은 비상업 라이선스라 배포용으로 쓰지 않았다.
 
 ---

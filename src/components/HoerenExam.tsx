@@ -3,22 +3,34 @@ import type { HoerenSet, Item, Track } from '../data/practice/types'
 import { optionsFor } from '../data/practice'
 import { addAttempt, uid, setTask, useAppState, updateSettings } from '../lib/storage'
 import { navigate } from '../lib/router'
-import { ItemExplanation, CausePicker, ScoreHeader, VocabList, ScriptView } from './ResultView'
-import { loadVoices, germanVoices, playSegments, decideSource, ttsSupported, type Playback, type AudioSource } from '../lib/audio'
+import { ItemExplanation, CausePicker, ScoreHeader, VocabList, ScriptView, BulkSaveWrong } from './ResultView'
+import { loadVoices, germanVoices, playSegments, decideSource, ttsSupported, speakAnnouncement, type Playback, type AudioSource } from '../lib/audio'
+import { WordPopover, buildMatcher, setLemmas } from './Words'
+import { logEvent } from '../lib/research'
 
 type Step =
+  | { type: 'instr'; setIdx: number; label: string }
   | { type: 'read'; seconds: number; setIdx: number; trackId?: string; label: string }
   | { type: 'play'; setIdx: number; trackId: string; n: number; of: number; label: string }
   | { type: 'pause'; seconds: number; setIdx: number; label: string }
 
+/**
+ * 실전 진행 순서 (Round 3)
+ * 지시문 안내 → 문제 읽기(공식 모델테스트 기준 초) → 재생(공식 횟수) → [2회 재생이면 간격 후 재생] → 답 확인 시간 → 다음 Teil
+ * Teil 1은 텍스트마다 "문제 읽기 → 1회 재생 → 짧은 간격"을 반복한다.
+ * 간격·답 확인 시간 길이는 공식 수치를 확인하지 못해 machbar가 정한 값이다.
+ */
+export const ANSWER_SECONDS = 10
 function buildQueue(sets: HoerenSet[]): Step[] {
   const q: Step[] = []
   sets.forEach((s, si) => {
+    q.push({ type: 'instr', setIdx: si, label: `Teil ${s.teil} 안내` })
     if (s.teil === 1) {
-      for (const t of s.tracks) {
-        q.push({ type: 'read', seconds: s.readingSeconds, setIdx: si, trackId: t.id, label: `Teil 1 · ${t.label}: 문제 읽기` })
+      s.tracks.forEach((t, ti) => {
+        q.push({ type: 'read', seconds: s.readingSeconds, setIdx: si, trackId: t.id, label: `Teil 1 · ${t.label}: 문제 읽기 ${s.readingSeconds}초` })
         q.push({ type: 'play', setIdx: si, trackId: t.id, n: 1, of: 1, label: `Teil 1 · ${t.label} 재생 (1회)` })
-      }
+        q.push({ type: 'pause', seconds: ti === s.tracks.length - 1 ? ANSWER_SECONDS : 5, setIdx: si, label: ti === s.tracks.length - 1 ? '답 확인 시간' : '다음 텍스트로 넘어갑니다' })
+      })
     } else {
       const t = s.tracks[0]
       q.push({ type: 'read', seconds: s.readingSeconds, setIdx: si, label: `Teil ${s.teil}: 문제 읽기 ${s.readingSeconds}초` })
@@ -26,6 +38,7 @@ function buildQueue(sets: HoerenSet[]): Step[] {
         if (n > 1) q.push({ type: 'pause', seconds: 5, setIdx: si, label: '잠시 후 한 번 더 듣습니다' })
         q.push({ type: 'play', setIdx: si, trackId: t.id, n, of: s.plays, label: `Teil ${s.teil} 재생 ${n}/${s.plays}` })
       }
+      q.push({ type: 'pause', seconds: ANSWER_SECONDS, setIdx: si, label: '답 확인 시간' })
     }
   })
   return q
@@ -130,8 +143,10 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
     playback.current?.stop()
     setError(null)
     const { set, track } = trackById(trackId)
+    logEvent('audio_play', { setId: set.id, value: trackId, detail: `${from}-${to ?? 'end'}` })
     playback.current = playSegments(track.segments, {
       source, rate: mode === 'exam' ? 1 : rate, voiceURI: settings.voiceURI, speakers: set.speakers, trackId,
+      distinctVoices: true, turnPauseMs: 450, cue: from === 0 ? track.cue : undefined,
       onSegment: (i) => setNowPlaying({ trackId, index: i }),
       onEnd: () => { setNowPlaying(null); onEnd?.() },
       onError: (m) => setError(m),
@@ -144,6 +159,22 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
     if (stepIdx >= queue.length) return
     const step = queue[stepIdx]
     setViewSet(step.setIdx)
+    if (step.type === 'instr') {
+      const s = sets[step.setIdx]
+      const hasFile = s.quality === 'round3-reviewed'
+      if (source === 'file' && !hasFile) {
+        const t = setTimeout(() => setStepIdx((i) => i + 1), 4000)
+        return () => clearTimeout(t)
+      }
+      playback.current?.stop()
+      playback.current = speakAnnouncement(`Teil ${s.teil}. ${s.instruction}`, {
+        source, fileUrl: `${import.meta.env.BASE_URL}audio/${s.id}-instr.mp3`,
+        onEnd: () => setTimeout(() => setStepIdx((i) => i + 1), 800),
+      })
+      // 안내 음성을 재생하지 못해도 진행이 멈추지 않도록 (지시문은 화면에 표시됨)
+      const guard = setTimeout(() => setStepIdx((i) => (i === stepIdx ? i + 1 : i)), 40000)
+      return () => { clearTimeout(guard); playback.current?.stop() }
+    }
     if (step.type === 'read' || step.type === 'pause') {
       setCountdown(step.seconds)
       const started = Date.now()
@@ -176,6 +207,7 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
       const c = allItems.filter((i) => answers[i.id] === i.answer).length
       setTask(taskId, { title, done: true, doneAt: new Date().toISOString(), minutes: Math.max(1, Math.round(dur / 60)), result: `${title}: ${c}/${allItems.length}` })
     }
+    logEvent('submit', { setId: sets.map((s) => s.id).join('+'), value: `${allItems.filter((i) => answers[i.id] === i.answer).length}/${allItems.length}`, detail: `${dur}s` })
     setDuration(dur)
     setSubmitted(true)
     setNowPlaying(null)
@@ -189,12 +221,13 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
   const activeItems = activeTrack ? sets.flatMap((s) => s.tracks).find((t) => t.id === activeTrack)?.itemIds ?? [] : []
   const correct = allItems.filter((i) => answers[i.id] === i.answer).length
   const quotes = submitted ? set.items.flatMap((i) => i.evidence.map((e) => e.quote)) : []
+  const matcher = useMemo(() => (submitted || mode === 'study' ? buildMatcher(setLemmas(set.items)) : null), [submitted, mode, set])
 
   return (
     <div className="focus">
       <div className="focus-bar">
         <div className="title">{title} <span className="tag" style={{ marginLeft: 6 }}>{mode === 'exam' ? '실전처럼' : '연습 모드'}</span></div>
-        <div className="timer">{step && (step.type === 'read' || step.type === 'pause') ? `${countdown}s` : step?.type === 'play' ? `▶ ${step.n}/${step.of}` : ''}</div>
+        <div className="timer">{step && (step.type === 'read' || step.type === 'pause') ? `${countdown}s` : step?.type === 'play' ? `▶ ${step.n}/${step.of}` : step?.type === 'instr' ? '안내' : ''}</div>
         <div className="row right" style={{ justifyContent: 'flex-end' }}>
           {!submitted ? <button className="btn primary sm" onClick={submit} disabled={mode === 'exam' && stepIdx >= 0 && !examDone && false}>채점하기</button> : <button className="btn sm" onClick={() => navigate('/practice')}>연습 목록</button>}
           {!submitted && <button className="btn sm" onClick={() => { playback.current?.stop(); navigate('/practice') }}>나가기</button>}
@@ -214,6 +247,7 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
       {submitted && (
         <div style={{ padding: '24px 36px 0' }}>
           <ScoreHeader correct={correct} total={allItems.length} durationSec={duration} label={title} mode={mode} />
+          <BulkSaveWrong sets={sets} answers={answers} />
         </div>
       )}
 
@@ -236,14 +270,21 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
                     대체 음원은 오픈소스 합성기(espeak-ng)로 만든 기계음이라 억양·속도가 실제 시험과 다릅니다. 실제 음성에 익숙해지려면 공식 모델테스트 음원(자료 페이지)과 함께 쓰세요. 더 자연스러운 음성을 원하면 Chrome(데스크톱)·Safari·Edge에서 여세요.
                   </div>
                 )}
-                {error && <div className="notice err" style={{ marginTop: 10 }}>{error}</div>}
+                {error && (
+                  <div className="notice err" style={{ marginTop: 10 }}>
+                    {error}
+                    {mode === 'exam' && step && step.type !== 'read' && step.type !== 'pause' && (
+                      <button className="btn xs" style={{ marginLeft: 8 }} onClick={() => { playback.current?.stop(); setError(null); setStepIdx((i) => i + 1) }}>다음 단계로</button>
+                    )}
+                  </div>
+                )}
 
                 {mode === 'exam' && !submitted && (
                   <div style={{ marginTop: 12 }}>
                     {stepIdx < 0 && (
                       <div className="spread">
                         <div className="small">
-                          시작하면 공식 형식처럼 <b>문제 읽기 {sets.map((s) => `T${s.teil} ${s.readingSeconds}초`).join(' · ')}</b> 뒤 자동 재생됩니다. 재생 횟수: {sets.map((s) => `T${s.teil} ${s.plays}회`).join(' · ')}. 일시정지·되감기는 없습니다.
+                          시작하면 Teil마다 <b>지시문 안내 → 문제 읽기({sets.map((s) => `T${s.teil} ${s.readingSeconds}초`).join(' · ')}) → 재생({sets.map((s) => `T${s.teil} ${s.plays}회`).join(' · ')}) → 답 확인 {ANSWER_SECONDS}초</b> 순서로 자동 진행됩니다. 일시정지·되감기·다시 듣기는 없습니다.
                         </div>
                         <button className="btn primary" onClick={() => { started.current = Date.now(); setStepIdx(0) }}>시작</button>
                       </div>
@@ -254,6 +295,7 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
                           <div className="small muted">{step.label}</div>
                           {(step.type === 'read' || step.type === 'pause') && <div className="countdown num">{countdown}</div>}
                           {step.type === 'play' && <div className="countdown">재생 중</div>}
+                          {step.type === 'instr' && <div className="countdown" style={{ fontSize: 18 }}>지시문 안내 중</div>}
                         </div>
                         <div className="xs muted num">{stepIdx + 1}/{queue.length}</div>
                       </div>
@@ -286,7 +328,7 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
           {(submitted || (mode === 'study' && showScript)) ? (
             <>
               <div className="eyebrow" style={{ marginBottom: 8 }}>스크립트 {submitted && '· 형광 표시 = 정답 근거 문장 · ▶ 로 구간 복습'}</div>
-              <ScriptView set={set} highlightQuotes={quotes} current={nowPlaying} onPlaySegment={(tid, i) => play(tid, i, i)} />
+              <ScriptView set={set} highlightQuotes={quotes} current={nowPlaying} onPlaySegment={(tid, i) => play(tid, i, i)} matcher={matcher} />
               {submitted && <VocabList set={set} />}
             </>
           ) : (
@@ -309,11 +351,12 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
           )}
           {set.items.map((it) => (
             <Question key={it.id} set={set} item={it} value={answers[it.id] ?? null} submitted={submitted} active={!submitted && activeItems.includes(it.id)}
-              onChange={(v) => setAnswers((a) => ({ ...a, [it.id]: v }))} />
+              onChange={(v) => { const prev = answers[it.id]; if (prev === v) return; setAnswers((a) => ({ ...a, [it.id]: v })); logEvent(prev ? 'answer_change' : 'option_select', { setId: set.id, itemId: it.id, value: v, detail: prev ?? undefined }) }} />
           ))}
           {!submitted && <button className="btn primary" style={{ marginTop: 16 }} onClick={submit}>채점하기</button>}
         </div>
       </div>
+      <WordPopover />
     </div>
   )
 }

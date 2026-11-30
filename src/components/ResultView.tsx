@@ -1,4 +1,8 @@
-import { Fragment, type ReactNode } from 'react'
+import { Fragment, useState, type ReactNode } from 'react'
+import { useNotebook, saveWord, saveWords, removeWord, savePara } from '../lib/notebook'
+import { lookup } from '../data/lexicon'
+import { logEvent } from '../lib/research'
+import { RichText, type Matcher } from './Words'
 import type { PracticeSet, Item, HoerenSet } from '../data/practice/types'
 import { optionsFor } from '../data/practice'
 import { useAppState, updateWrongNote } from '../lib/storage'
@@ -27,7 +31,159 @@ export function highlight(text: string, quotes: string[]): ReactNode {
   return out
 }
 
+export const PARA_TYPE: Record<string, string> = { A: '동의어', B: '구조 변환', C: '명사↔동사', D: '요약·일반화', E: '논리 관계' }
+export const DISTRACTOR_TYPE: Record<string, string> = {
+  partial: '부분 정보', cause: '원인·결과 뒤바꿈', polarity: '긍정·부정 반전', condition: '조건 바꿈', time: '시점 혼동', subject: '주체 혼동',
+  scope: '범위 확대·축소', opinion: '의견 혼동', lookalike: '비슷한 말·다른 뜻', 'true-not-answer': '사실이지만 답 아님', unmentioned: '지문에 없음',
+}
+const CIRCLED = ['①', '②', '③', '④', '⑤', '⑥']
+
+/** 문장 안에서 phrases[i]가 나오는 곳에 번호 표시 (생략 부호 … 로 나뉜 조각도 찾음) */
+function markPairs(text: string, phrases: string[], cls: string): ReactNode {
+  const ranges: [number, number, number][] = []
+  phrases.forEach((ph, n) => {
+    for (const part of ph.split(/…|\[|\]/).map((x) => x.trim()).filter((x) => x.length > 2)) {
+      const i = text.indexOf(part)
+      if (i >= 0 && !ranges.some(([s, e]) => i < e && i + part.length > s)) ranges.push([i, i + part.length, n])
+    }
+  })
+  ranges.sort((a, b) => a[0] - b[0])
+  const out: ReactNode[] = []
+  let pos = 0
+  ranges.forEach(([s, e, n], k) => {
+    out.push(text.slice(pos, s))
+    out.push(<span key={k} className={cls}><sup>{CIRCLED[n]}</sup>{text.slice(s, e)}</span>)
+    pos = e
+  })
+  out.push(text.slice(pos))
+  return out
+}
+
 export function ItemExplanation({ set, item, chosen }: { set: PracticeSet; item: Item; chosen: string | null | undefined }) {
+  const opts = optionsFor(set, item)
+  const optText = (k: string) => opts.find((o) => o.key === k)?.text ?? k
+  const nb = useNotebook()
+  const d = item.detail
+  if (!d) return <LegacyLikeExplanation set={set} item={item} chosen={chosen} />
+  const isRF = opts.length === 2 && opts[0].key === 'r'
+  const isWhoSays = (set.module === 'lesen' && set.teil === 1) || (set.module === 'hoeren' && set.teil === 3)
+  const answerText = isRF || isWhoSays || (set.module === 'lesen' && [4, 5].includes(set.teil)) ? item.prompt : set.module === 'lesen' && set.teil === 2 ? optText(item.answer) : `${item.prompt.replace(/…\s*$|:\s*$/, '').trim()} ${optText(item.answer)}`
+  const fromList = d.paraphrase.map((p) => p.from)
+  const toList = d.paraphrase.map((p) => p.to)
+  const ctxBase = { setId: set.id, teil: set.teil, module: set.module, itemId: item.id }
+  const ctxSentence = item.evidence.map((e) => e.quote).join(' … ')
+  const unsaved = d.keyVocab.filter((v) => !nb.words[v])
+  const wrongKeys = Object.keys(d.distractors)
+  return (
+    <div className="explain x2">
+      <div className="x2-row">
+        <div className="x2-lab">정답</div>
+        <div>
+          <b>{isRF ? (item.answer === 'r' ? 'Richtig' : 'Falsch') : `${item.answer.toUpperCase()} · `}</b>{!isRF && <span className="de">{optText(item.answer)}</span>}
+          <div className="small sub" style={{ marginTop: 2 }}>{d.answerKo}</div>
+        </div>
+      </div>
+      <div className="x2-row">
+        <div className="x2-lab">근거</div>
+        <div>
+          {item.evidence.map((ev) => <div key={ev.quote} className="de ev-quote">„{markPairs(ev.quote, fromList, 'pp-from')}"</div>)}
+          <div className="small sub" style={{ marginTop: 4 }}>{d.evidenceKo}</div>
+        </div>
+      </div>
+      <div className="x2-row">
+        <div className="x2-lab">문항</div>
+        <div className="de">{markPairs(answerText, toList, 'pp-to')}</div>
+      </div>
+      <div className="x2-row">
+        <div className="x2-lab">바꿔 말하기</div>
+        <div>
+          {d.paraphrase.map((p, i) => (
+            <div key={i} className="pp-line">
+              <span className="pp-n">{CIRCLED[i]}</span>
+              <div>
+                <span className="de pp-a">{p.from}</span> <span className="muted">→</span> <span className="de pp-b">{p.to}</span>
+                <span className="pp-types">{p.type.map((t) => <span key={t} className="ptype" title={PARA_TYPE[t]}>{t} {PARA_TYPE[t]}</span>)}</span>
+                <div className="xs sub">{p.note}</div>
+              </div>
+              <button className="btn xs ghost pp-save" disabled={!!nb.paras[`${p.from}→${p.to}`]}
+                onClick={() => { savePara({ from: p.from, to: p.to, types: p.type, note: p.note, setId: set.id, itemId: item.id }); logEvent('para_save', { setId: set.id, itemId: item.id, value: p.from }) }}>
+                {nb.paras[`${p.from}→${p.to}`] ? '저장됨' : '+ 노트'}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="small" style={{ marginTop: 6 }}>{item.explanation}</div>
+      <details className="x2-more" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && logEvent('explanation_open', { setId: set.id, itemId: item.id })} open={!!chosen && chosen !== item.answer}>
+        <summary>오답 {wrongKeys.length}개가 틀린 이유 · 핵심 어휘 {d.keyVocab.length}개</summary>
+        <div className="x2-row" style={{ marginTop: 8 }}>
+          <div className="x2-lab">오답</div>
+          <div>
+            {wrongKeys.map((k) => (
+              <div key={k} className={`dis-line${k === chosen ? ' mine' : ''}`}>
+                <b>{isRF ? (k === 'r' ? 'Richtig' : 'Falsch') : k.toUpperCase()}</b>
+                {!isRF && !isWhoSays && set.teil !== 4 && set.teil !== 5 && <span className="de xs muted"> {optText(k)}</span>}
+                {isWhoSays && <span className="xs muted"> {optText(k)}</span>}
+                <span className="dtype">{DISTRACTOR_TYPE[d.distractors[k].type]}</span>
+                {k === chosen && <span className="tag err" style={{ marginLeft: 4 }}>내 답</span>}
+                <div className="small">{d.distractors[k].reason}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="x2-row">
+          <div className="x2-lab">핵심 어휘</div>
+          <div>
+            <div className="vchips">
+              {d.keyVocab.map((v) => {
+                const e = lookup(v)
+                const saved = !!nb.words[v]
+                return (
+                  <button key={v} className={`vchip${saved ? ' saved' : ''}`} title={saved ? '단어장에 있음 (누르면 빼기)' : '단어장에 저장'}
+                    onClick={() => { if (saved) removeWord(v); else { saveWord(v, { ...ctxBase, sentence: ctxSentence, ko: d.evidenceKo }, { fromWrong: !!chosen && chosen !== item.answer }); logEvent('word_save', { ...ctxBase, value: v }) } }}>
+                    <span className="de">{v}</span> <span className="xs muted">{e?.ko}</span> <span className="vmark">{saved ? '✓' : '+'}</span>
+                  </button>
+                )
+              })}
+            </div>
+            {unsaved.length > 1 && (
+              <button className="btn xs" style={{ marginTop: 6 }} onClick={() => { saveWords(unsaved.map((v) => ({ lemma: v, ctx: { ...ctxBase, sentence: ctxSentence, ko: d.evidenceKo }, fromWrong: !!chosen && chosen !== item.answer }))); logEvent('word_bulk_save', { ...ctxBase, value: String(unsaved.length) }) }}>이 문항 어휘 모두 저장 ({unsaved.length})</button>
+            )}
+          </div>
+        </div>
+        {d.confusables && d.confusables.length > 0 && (
+          <div className="x2-row">
+            <div className="x2-lab">헷갈리는 말</div>
+            <div>{d.confusables.map((c) => <div key={c.words.join()} className="small"><span className="de b">{c.words.join(' / ')}</span> <span className="sub">{c.note}</span></div>)}</div>
+          </div>
+        )}
+      </details>
+    </div>
+  )
+}
+
+/** 틀린 문항의 핵심 어휘를 한 번에 저장 (사용자 확인 후) */
+export function BulkSaveWrong({ sets, answers }: { sets: PracticeSet[]; answers: Record<string, string | null> }) {
+  const nb = useNotebook()
+  const [done, setDone] = useState<number | null>(null)
+  const wrong = sets.flatMap((s) => s.items.filter((i) => i.detail && answers[i.id] !== i.answer).map((i) => ({ s, i })))
+  const list = wrong.flatMap(({ s, i }) => i.detail!.keyVocab.map((v) => ({ lemma: v, ctx: { setId: s.id, teil: s.teil, module: s.module, itemId: i.id, sentence: i.evidence.map((e) => e.quote).join(' … '), ko: i.detail!.evidenceKo }, fromWrong: true })))
+  const fresh = [...new Set(list.map((x) => x.lemma))].filter((l) => !nb.words[l])
+  if (!wrong.length) return null
+  if (done != null) return <div className="notice" style={{ marginTop: 10 }}>틀린 문항 {wrong.length}개의 어휘 {done}개를 단어장에 저장했습니다. <a className="link" href="#/notebook">단어장 보기</a></div>
+  if (!fresh.length) return <div className="small muted" style={{ marginTop: 10 }}>틀린 문항의 핵심 어휘는 이미 모두 단어장에 있습니다. <a className="link" href="#/notebook">단어장 보기</a></div>
+  return (
+    <div className="notice bulk" style={{ marginTop: 10 }}>
+      <div>틀린 문항 <b>{wrong.length}개</b>의 핵심 어휘 <b>{fresh.length}개</b>를 단어장에 저장할까요? 근거 문장도 함께 저장됩니다.</div>
+      <div className="row" style={{ marginTop: 8, gap: 6 }}>
+        <button className="btn sm primary" onClick={() => { saveWords(list.filter((x) => fresh.includes(x.lemma))); setDone(fresh.length); logEvent('word_bulk_save', { value: String(fresh.length), detail: 'wrong-items' }) }}>저장하기</button>
+        <details className="small"><summary style={{ cursor: 'pointer' }}>단어 미리 보기</summary><div className="de xs" style={{ marginTop: 4 }}>{fresh.join(', ')}</div></details>
+      </div>
+    </div>
+  )
+}
+
+function LegacyLikeExplanation({ set, item, chosen }: { set: PracticeSet; item: Item; chosen: string | null | undefined }) {
   const opts = optionsFor(set, item)
   const optText = (k: string) => opts.find((o) => o.key === k)?.text ?? k
   const wrongReason = chosen && chosen !== item.answer ? item.distractors?.[chosen] : undefined
@@ -119,7 +275,7 @@ export function VocabList({ set }: { set: PracticeSet }) {
   )
 }
 
-export function ScriptView({ set, highlightQuotes, onPlaySegment, current }: { set: HoerenSet; highlightQuotes: string[]; onPlaySegment?: (trackId: string, i: number) => void; current?: { trackId: string; index: number } | null }) {
+export function ScriptView({ set, highlightQuotes, onPlaySegment, current, matcher }: { set: HoerenSet; highlightQuotes: string[]; onPlaySegment?: (trackId: string, i: number) => void; current?: { trackId: string; index: number } | null; matcher?: Matcher | null }) {
   return (
     <div>
       {set.tracks.map((t) => (
@@ -132,7 +288,7 @@ export function ScriptView({ set, highlightQuotes, onPlaySegment, current }: { s
               <Fragment key={i}>
                 <div className={`script-line${now ? ' now' : ''}`}>
                   <span className="who">{sp?.name}</span>
-                  <span>{highlight(s.text, highlightQuotes)}</span>
+                  <span>{matcher ? <RichText text={s.text} quotes={highlightQuotes} matcher={matcher} ctx={{ setId: set.id, teil: set.teil, module: 'hoeren' }} /> : highlight(s.text, highlightQuotes)}</span>
                   {onPlaySegment && <button className="btn sm" onClick={() => onPlaySegment(t.id, i)} aria-label={`${i + 1}번 구간 재생`}>▶</button>}
                 </div>
               </Fragment>

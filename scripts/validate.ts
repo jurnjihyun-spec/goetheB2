@@ -1,7 +1,7 @@
 // 데이터·알고리즘 검수 스크립트: npm run validate
 import assert from 'node:assert/strict'
-import { LESEN_SETS } from '../src/data/practice/lesen'
-import { HOEREN_SETS } from '../src/data/practice/hoeren'
+import { ALL_SETS, MOCK_EXAMS } from '../src/data/practice'
+import { LEXICON } from '../src/data/lexicon'
 import { TEILE } from '../src/data/official'
 import { STRATEGIES } from '../src/data/strategies'
 import { RESOURCES } from '../src/data/resources'
@@ -14,7 +14,7 @@ const ok = (c: boolean, msg: string) => { assert.ok(c, msg); checks++ }
 
 // 1. 연습문제 구조
 for (const t of TEILE) {
-  const sets = [...LESEN_SETS, ...HOEREN_SETS].filter((s) => s.module === t.module && s.teil === t.teil)
+  const sets = ALL_SETS.filter((s) => s.module === t.module && s.teil === t.teil)
   ok(sets.length > 0, `set missing ${t.module} ${t.teil}`)
   for (const s of sets) {
     ok(s.items.length === t.items, `${s.id}: ${s.items.length} items, expected ${t.items}`)
@@ -28,7 +28,7 @@ const allText = (s: any): Record<string, string> => {
   if (s.tracks) for (const t of s.tracks) m[t.id] = t.segments.map((x: any) => x.text).join('\n')
   return m
 }
-for (const s of [...LESEN_SETS, ...HOEREN_SETS] as any[]) {
+for (const s of ALL_SETS as any[]) {
   const texts = allText(s)
   const used: string[] = []
   for (const it of s.items) {
@@ -56,6 +56,40 @@ for (const s of [...LESEN_SETS, ...HOEREN_SETS] as any[]) {
     for (const it of s.items) dist[it.answer] = (dist[it.answer] ?? 0) + 1
     ok(Math.max(...Object.values(dist)) <= Math.ceil(s.items.length * 0.6), `${s.id}: answer distribution skewed ${JSON.stringify(dist)}`)
   }
+}
+
+// 1-b. Round 3 확장 해설 (세트 B)
+const lex = new Set(LEXICON.map((l) => l.lemma))
+for (const s of ALL_SETS as any[]) {
+  if (s.quality !== 'round3-reviewed') continue
+  const texts = allText(s)
+  const all = Object.values(texts).join('\n')
+  for (const it of s.items) {
+    const d = it.detail
+    ok(!!d, `${it.id}: detail missing`)
+    ok(d.evidenceKo.length > 5 && d.answerKo.length > 5, `${it.id}: ko meanings`)
+    ok(d.paraphrase.length > 0, `${it.id}: paraphrase`)
+    for (const pp of d.paraphrase) {
+      ok(pp.type.length > 0, `${it.id}: paraphrase type`)
+      // 지문 표현은 원문에 있어야 함 (생략 부호·대괄호 보충은 앞부분만 검사)
+      const head = pp.from.split(/…|\[/)[0].trim()
+      ok(head.length === 0 || all.includes(head), `${it.id}: paraphrase source not in text: ${pp.from}`)
+    }
+    const opts = (it.options ?? s.sharedOptions).map((o: any) => o.key).filter((k: string) => k !== it.answer && !(s.usedByExample ?? []).includes(k))
+    // 개별 선택지 문항(3지선다·R/F)은 모든 오답에 이유가 있어야 함
+    if (it.options) for (const k of opts) ok(!!d.distractors[k], `${it.id}: distractor reason missing for ${k}`)
+    ok(Object.keys(d.distractors).length > 0, `${it.id}: no distractor reasons`)
+    for (const k of Object.keys(d.distractors)) ok(k !== it.answer, `${it.id}: distractor on answer`)
+    ok(d.keyVocab.length >= 2, `${it.id}: key vocab`)
+    for (const v of d.keyVocab) ok(lex.has(v), `${it.id}: keyVocab not in lexicon: ${v}`)
+  }
+}
+for (const m of MOCK_EXAMS) for (const id of m.setIds) ok(ALL_SETS.some((s) => s.id === id), `${m.id}: ${id}`)
+// 사전 항목 필수 필드 · 중복
+ok(new Set(LEXICON.map((l) => l.lemma)).size === LEXICON.length, 'lexicon duplicate lemma')
+for (const l of LEXICON) {
+  ok(l.ko.length > 0 && !!l.pos, `lexicon ${l.lemma}: ko/pos`)
+  if (l.pos === 'n') ok(!!l.gender, `lexicon ${l.lemma}: gender`)
 }
 
 // 2. 수험 경험 DB
@@ -117,4 +151,4 @@ ok(bal.modules[0].share <= 0.7, 'balance cap 70%')
 ok(sig(st(base)) === sig(st(base)), 'deterministic')
 
 function addDays(iso: string, n: number) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }
-console.log(`✓ ${checks} checks passed · ${exps.length} experiences · ${STRATEGIES.length} strategies · ${LESEN_SETS.length + HOEREN_SETS.length} practice sets`)
+console.log(`✓ ${checks} checks passed · ${exps.length} experiences · ${STRATEGIES.length} strategies · ${ALL_SETS.length} practice sets · ${LEXICON.length} lexicon entries`)

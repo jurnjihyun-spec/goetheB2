@@ -1,5 +1,6 @@
 // 브라우저 LocalStorage 기반 사용자 데이터. 서버로 전송하지 않는다.
 import { useSyncExternalStore } from 'react'
+import { getNotebook, importNotebookJSON } from './notebook'
 
 export type ModulesChoice = 'lesen' | 'hoeren' | 'both'
 export type Level = 'A2' | 'B1' | 'B1+' | 'B2' | 'unknown'
@@ -183,7 +184,7 @@ export function resetAll() {
 }
 
 export function exportBackup(): string {
-  return JSON.stringify({ app: 'b2-sprint', exportedAt: new Date().toISOString(), state }, null, 2)
+  return JSON.stringify({ app: 'b2-sprint', exportedAt: new Date().toISOString(), state, notebook: getNotebook() }, null, 2)
 }
 
 export function importBackup(json: string): { ok: true } | { ok: false; error: string } {
@@ -192,6 +193,7 @@ export function importBackup(json: string): { ok: true } | { ok: false; error: s
     const s = parsed?.state
     if (!s || s.version !== 1 || !Array.isArray(s.attempts)) return { ok: false, error: 'machbar 백업 파일 형식이 아닙니다.' }
     setState(() => ({ ...structuredClone(EMPTY), ...s }))
+    if (parsed.notebook) importNotebookJSON(JSON.stringify({ notebook: parsed.notebook }))
     return { ok: true }
   } catch {
     return { ok: false, error: 'JSON을 읽을 수 없습니다.' }
