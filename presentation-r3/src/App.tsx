@@ -82,7 +82,6 @@ export default function App() {
         <button onClick={() => go(idx - 1)} aria-label="이전">←</button>
         <span className="pn">{idx + 1} / {SLIDES.length}</span>
         <button onClick={() => go(idx + 1)} aria-label="다음">→</button>
-        <button onClick={() => go(appendixStart)}>Appendix</button>
         <button onClick={() => setNotes((x) => !x)}>노트 (N)</button>
         <button onClick={toggleFs}>전체 화면 (F)</button>
         <a href={SERVICE_URL} target="_blank" rel="noreferrer">서비스 ↗</a>

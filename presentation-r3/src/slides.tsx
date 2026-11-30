@@ -1,7 +1,7 @@
-import type { ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
+import QRCode from 'qrcode'
 import { Frame, Tree, Img, CHAPTERS, SERVICE_URL, type Ctx } from './frame'
 import type { SlideDef } from './App'
-import { APPENDIX_SLIDES } from './appendix'
 
 const META = { presenter: 'BIT 39기 전지현', round: 'BIT AIP02 · Round 3' }
 
@@ -43,7 +43,7 @@ function Problem({ ctx }: { ctx: Ctx }) {
   const arrow = <div style={{ alignSelf: 'center', fontSize: 34, color: 'var(--t3)', textAlign: 'center' }}>→</div>
   return (
     <Frame ctx={ctx} chapter={1} km={<>개인 맞춤형 학습 전략에는 긍정적이었지만,<br />자체 제작 모의고사의 실제 시험 적합성에 대한 우려가 남음</>}
-      foot="Round 2 IDI는 대면 인터뷰 응답을 정리한 문장. 사용자 이름은 공개 자료에서 익명 처리.">
+      foot="Round 2 IDI는 대면 인터뷰 응답을 정리한 문장. 기응시자: Goethe B2 시험을 이미 응시한 사용자.">
       <div style={{ display: 'grid', gridTemplateColumns: '500px 60px 540px 60px 1fr', height: 360, fontSize: 26 }}>
         <Col label="Round 2 · 문제와 해결">
           <div className="small muted">문제</div>
@@ -52,12 +52,12 @@ function Problem({ ctx }: { ctx: Ctx }) {
           <div style={{ fontSize: 23 }}>실제 수험 경험 기반 개인 맞춤형 학습 전략<br />학습 자료 및 자체 제작 모의고사 제공</div>
         </Col>
         {arrow}
-        <Col label="Round 2 사용자 IDI · User A (B2 응시 경험자)">
+        <Col label="Round 2 사용자 IDI · User A · 김00 / B2 기응시자">
           <div className="small muted q" style={{ marginBottom: 16 }}>실제 합격 수기를 바탕으로 구성되어 있다는 점에서 믿을 만하다고 생각했어요.</div>
           <div style={{ fontSize: 25, fontWeight: 600, lineHeight: 1.45 }}><span className="q"><span className="hl">다만 제공되는 모의고사가 실제 괴테 시험과 비슷하게 구성되어 있을지는 조금 우려돼요.</span></span></div>
         </Col>
         {arrow}
-        <Col label="Round 3 추가 IDI · User A">
+        <Col label="Round 3 추가 IDI · User A · 김00">
           <div className="small muted">질문</div>
           <div className="q" style={{ fontSize: 23, marginBottom: 16 }}>단어 수준 어떤 것 같냐</div>
           <div className="small muted">응답 (원문)</div>
@@ -153,7 +153,7 @@ function Hypothesis({ ctx }: { ctx: Ctx }) {
   const crit = ['B2 지향 어휘와 복합적인 문장 구조', '지문 표현을 바꿔 쓰는 정답 선지', '지문 내용을 쓰되 일부 의미를 바꾼 오답 선지', '정답 선지 길이로 추측하기 어렵게']
   return (
     <Frame ctx={ctx} chapter={2} km="공식 언어 능력 기준과 실제 응시자 피드백을 결합해 문항 개선 기준을 설정함"
-      foot="공식 문서는 언어 능력과 평가 목표의 근거. 정답 길이·오답 설계·Paraphrasing 방식 같은 구체 기준은 IDI와 기존 문항 분석으로 설정함. 출처는 Appendix B.">
+      foot="출처: CEFR Companion Volume (Council of Europe, 2020), Goethe-Institut Goethe-Zertifikat B2 시험 안내·연습 자료. 공식 문서는 언어 능력과 평가 목표의 근거이며, 정답 길이·오답 설계 같은 구체 기준은 IDI와 기존 문항 분석으로 설정함.">
       <div style={{ borderLeft: '6px solid var(--p)', background: 'var(--pl)', padding: '18px 26px', marginBottom: 30 }}>
         <div className="lab p" style={{ marginBottom: 4 }}>Round 3 핵심 가설</div>
         <div style={{ fontSize: 26, fontWeight: 600, lineHeight: 1.45 }}>Goethe B2의 언어 능력·평가 기준과 실제 응시 경험자의 피드백을 바탕으로 <b className="p">어휘 수준과 선지 설계를 개선</b>하면, 수험생이 자체 제작 모의고사를 <b className="p">실제 시험에 더 적합한 학습 자료로 인식</b>할 것이다.</div>
@@ -294,11 +294,42 @@ function Experience({ ctx }: { ctx: Ctx }) {
   )
 }
 
+/* ───────── 08-2 Listening ───────── */
+function Listening({ ctx }: { ctx: Ctx }) {
+  const steps = ['지시문 안내', '문제 읽기', '재생', '답 확인', '다음 Teil']
+  const teil: [string, string, string, string][] = [['Teil 1', '짧은 대화·안내 5개', '텍스트마다 15초', '1회'], ['Teil 2', '라디오 인터뷰', '90초', '2회'], ['Teil 3', '라디오 토론 (화자 3명)', '60초', '1회'], ['Teil 4', '강연', '90초', '2회']]
+  const ch: [string, string][] = [['같은 성별 화자는 같은 목소리', '화자마다 다른 음성 · 음높이 · 말 속도'], ['읽기 시간과 재생만', '지시문 안내 → 읽기 → 재생 → 답 확인'], ['효과음 없음', '라디오 징글 · 안내 방송 차임'], ['대체 음원 espeak 기계음', '대체 음원 SVOX Pico 합성 음성']]
+  return (
+    <Frame ctx={ctx} chapter={3} km={<>듣기도 실제 시험의 진행 순서와 화자 구성에 맞춰,<br />읽기 시간부터 재생 횟수까지 실전처럼 흘러가도록 바꿈</>}
+      foot="읽기 시간·재생 횟수는 공식 모델테스트 기준. 답 확인 시간(10초)과 효과음은 machbar 설정. 인공 배경 소음은 넣지 않음. 화면: Round 3 v1.">
+      <div style={{ display: 'grid', gridTemplateColumns: '960px 1fr', gap: 60 }}>
+        <div>
+          <div className="lab" style={{ marginBottom: 10 }}>실전 모드 · Teil마다 자동 진행, 일시정지·다시 듣기 없음</div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 18 }}>
+            {steps.map((f, i) => <div key={f} style={{ display: 'contents' }}><div style={{ flex: 1, border: '1.5px solid var(--p)', padding: '12px 6px', textAlign: 'center', fontSize: 22, fontWeight: 600 }}>{f}</div>{i < steps.length - 1 && <span style={{ color: 'var(--p)', fontSize: 24 }}>→</span>}</div>)}
+          </div>
+          <table className="t sm" style={{ marginBottom: 18 }}>
+            <thead><tr><th style={{ width: 120 }}>Teil</th><th>텍스트</th><th style={{ width: 210 }}>문제 읽기</th><th style={{ width: 110 }}>재생</th></tr></thead>
+            <tbody>{teil.map((r) => <tr key={r[0]}><td className="b">{r[0]}</td><td>{r[1]}</td><td>{r[2]}</td><td className="b p">{r[3]}</td></tr>)}</tbody>
+          </table>
+          <Img src="v1-hoeren-flow.png" alt="듣기 실전 모드 시작 안내" />
+        </div>
+        <div>
+          <Img src="v1-hoeren-script2.png" alt="화자별 스크립트" style={{ width: 640 }} />
+          <div className="cap" style={{ marginBottom: 16 }}>학습 모드 · 화자별 스크립트와 문장 단위 다시 듣기</div>
+          <div className="lab" style={{ marginBottom: 6 }}>Round 2 → Round 3</div>
+          {ch.map(([b, a]) => <div key={a} style={{ display: 'grid', gridTemplateColumns: '1fr 24px 1.2fr', gap: 8, fontSize: 20, padding: '6px 0', borderTop: '1px solid var(--b)' }}><span className="muted">{b}</span><span className="p">→</span><span className="b">{a}</span></div>)}
+        </div>
+      </div>
+    </Frame>
+  )
+}
+
 /* ───────── 09 User Validation ───────── */
 function Validation({ ctx }: { ctx: Ctx }) {
   const U = ({ who, pos, neg }: { who: string; pos: string; neg: string }) => (
     <div style={{ borderTop: '2px solid var(--t)', paddingTop: 12 }}>
-      <div style={{ fontSize: 23, fontWeight: 700, marginBottom: 12 }}>{who} <span className="xs muted" style={{ fontWeight: 500 }}>Goethe B2 응시 경험자</span></div>
+      <div style={{ fontSize: 23, fontWeight: 700, marginBottom: 12 }}>{who} <span className="xs muted" style={{ fontWeight: 500 }}>B2 기응시자</span></div>
       <div style={{ display: 'grid', gridTemplateColumns: '92px 1fr', rowGap: 12 }}>
         <span className="tag pl" style={{ alignSelf: 'start', width: 'fit-content', marginTop: 6 }}>긍정</span><span className="q" style={{ fontSize: 27, fontWeight: 600 }}>{pos}</span>
         <span className="tag r" style={{ alignSelf: 'start', width: 'fit-content', marginTop: 6 }}>개선 필요</span><span className="q" style={{ fontSize: 27 }}>{neg}</span>
@@ -306,11 +337,11 @@ function Validation({ ctx }: { ctx: Ctx }) {
     </div>
   )
   return (
-    <Frame ctx={ctx} chapter={4} km={<>B2 응시 경험자는 개선된 어휘와 선지에 긍정적이었지만,<br />기능 간 이용 순서와 관계를 파악하기 어렵다는 새 문제를 제기함</>}
-      foot="방법: B2 응시 경험자 2명에게 개선된 Round 3 v1을 보여 주고 IDI 진행. 응답은 원문. 정성 반응 2건으로 문항 품질을 객관 검증하거나 일반화한 것은 아님.">
+    <Frame ctx={ctx} chapter={4} km={<>B2 기응시자는 개선된 어휘와 선지에 긍정적이었지만,<br />기능 간 이용 순서와 관계를 파악하기 어렵다는 새 문제를 제기함</>}
+      foot="방법: Goethe B2 기응시자 2명에게 개선된 Round 3 v1을 보여 주고 IDI 진행. 응답은 원문. 정성 반응 2건으로 문항 품질을 객관 검증하거나 일반화한 것은 아님.">
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 60, marginBottom: 30 }}>
-        <U who="User A" pos="단어 수준이 이전보다 훨씬 B2 시험이랑 가까워진 것 같아요" neg="그러나 사이트가 복잡해져서 뭐부터 봐야할지 헷갈려요" />
-        <U who="User B" pos="선지가 조금 더 헷갈리게 잘 고쳐진 것 같아요" neg="그런데 문제 풀기는 공부 계획이랑 별개로 그냥 모의고사 인가요?" />
+        <U who="User A · 김00" pos="단어 수준이 이전보다 훨씬 B2 시험이랑 가까워진 것 같아요" neg="그러나 사이트가 복잡해져서 뭐부터 봐야할지 헷갈려요" />
+        <U who="User B · 장00" pos="선지가 조금 더 헷갈리게 잘 고쳐진 것 같아요" neg="그런데 문제 풀기는 공부 계획이랑 별개로 그냥 모의고사 인가요?" />
       </div>
       <table className="t">
         <thead><tr><th style={{ width: 600 }}>기대 반응 (가설)</th><th>실제 반응</th><th style={{ width: 200 }}>판단</th></tr></thead>
@@ -335,9 +366,9 @@ function IterMenu({ ctx }: { ctx: Ctx }) {
       <table className="t" style={{ marginBottom: 26 }}>
         <thead><tr><th style={{ width: 230 }}>출처</th><th style={{ width: 640 }}>발견한 문제</th><th>Round 3 v2 수정</th></tr></thead>
         <tbody>
-          <tr><td>User A</td><td>사이트가 복잡해 무엇부터 봐야 할지 모름</td><td className="b">메뉴를 하려는 일 기준으로 재분류, 홈에 지금 할 것과 바로가기</td></tr>
-          <tr><td>User B</td><td>공부 계획과 문제 풀기의 관계가 불명확</td><td className="b">메뉴별 역할 문장, 계획 버튼 “문제 풀기” → “시작”</td></tr>
-          <tr><td>User B · 제작자</td><td>단어장을 어떻게 써야 할지 모름</td><td className="b">[단어 학습 시작] 중심으로 재구성</td></tr>
+          <tr><td>User A · 김00</td><td>사이트가 복잡해 무엇부터 봐야 할지 모름</td><td className="b">메뉴를 하려는 일 기준으로 재분류, 홈에 지금 할 것과 바로가기</td></tr>
+          <tr><td>User B · 장00</td><td>공부 계획과 문제 풀기의 관계가 불명확</td><td className="b">메뉴별 역할 문장, 계획 버튼 “문제 풀기” → “시작”</td></tr>
+          <tr><td>User B · 장00, 제작자</td><td>단어장을 어떻게 써야 할지 모름</td><td className="b">[단어 학습 시작] 중심으로 재구성</td></tr>
           <tr><td>제작자 사용 경험</td><td>정오답을 한눈에 확인하기 어려움</td><td className="b">문항 번호에 직접 채점 표시</td></tr>
         </tbody>
       </table>
@@ -440,6 +471,31 @@ function Next({ ctx }: { ctx: Ctx }) {
   )
 }
 
+/* ───────── 15 Closing ───────── */
+function Closing({ ctx }: { ctx: Ctx }) {
+  void ctx
+  return (
+    <div className="slide">
+      <div style={{ position: 'absolute', left: 120, top: 300 }}>
+        <div style={{ fontSize: 84, fontWeight: 800, letterSpacing: '-0.05em', color: 'var(--p)', lineHeight: 1 }}>machbar.</div>
+        <div style={{ fontSize: 32, fontWeight: 600, marginTop: 30 }}>혼자서도 해낼 수 있으니까</div>
+        <a href={SERVICE_URL} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 56, background: 'var(--p)', color: '#fff', textDecoration: 'none', fontSize: 30, fontWeight: 700, padding: '22px 40px' }}>machbar 사이트 바로가기 →</a>
+        <div style={{ fontSize: 24, color: 'var(--t2)', marginTop: 22 }}>{SERVICE_URL.replace('https://', '')}</div>
+      </div>
+      <div style={{ position: 'absolute', right: 160, top: 300, width: 360, textAlign: 'center' }}>
+        <QR />
+        <div className="xs muted" style={{ marginTop: 12 }}>휴대폰으로 열기 · 현재 배포 버전 Round 3 v2</div>
+      </div>
+      <div style={{ position: 'absolute', left: 120, bottom: 70, fontSize: 20, color: 'var(--t2)' }}>{META.presenter} · {META.round}</div>
+    </div>
+  )
+}
+function QR() {
+  const [svg, setSvg] = useState('')
+  useEffect(() => { QRCode.toString(SERVICE_URL, { type: 'svg', margin: 0, color: { dark: '#202523', light: '#ffffff' } }).then(setSvg) }, [])
+  return <div style={{ width: 360, height: 360 }} dangerouslySetInnerHTML={{ __html: svg }} />
+}
+
 export const MAIN: SlideDef[] = [
   { C: Cover, chapter: 0, title: '표지' },
   { C: Problem, chapter: 1, title: '문제 발견' },
@@ -449,10 +505,12 @@ export const MAIN: SlideDef[] = [
   { C: Overview, chapter: 3, title: 'v1 개선 전체' },
   { C: Quality, chapter: 3, title: '문항 개선 전후' },
   { C: Experience, chapter: 3, title: '실제 구현 화면' },
+  { C: Listening, chapter: 3, title: '듣기 환경' },
   { C: Validation, chapter: 4, title: '사용자 검증' },
   { C: IterMenu, chapter: 4, title: 'v2 추가 수정: 메뉴' },
   { C: IterNotebook, chapter: 4, title: 'v2 추가 수정: 단어장' },
   { C: IterGrading, chapter: 4, title: 'v2 추가 수정: 채점' },
   { C: Next, chapter: 5, title: 'Round 4 방향' },
+  { C: Closing, chapter: 5, title: '서비스 바로가기' },
 ]
-export const APPENDIX: SlideDef[] = APPENDIX_SLIDES
+export const APPENDIX: SlideDef[] = []

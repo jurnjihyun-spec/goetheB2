@@ -45,7 +45,7 @@ function buildQueue(sets: HoerenSet[]): Step[] {
   return q
 }
 
-function AudioSettingsBar({ source, onSource }: { source: AudioSource; onSource: (s: AudioSource) => void }) {
+function AudioSettingsBar({ source, onSource, pico }: { source: AudioSource; onSource: (s: AudioSource) => void; pico: boolean }) {
   const { settings } = useAppState()
   const voices = germanVoices()
   return (
@@ -54,7 +54,7 @@ function AudioSettingsBar({ source, onSource }: { source: AudioSource; onSource:
         <span className="muted">음원</span>
         <select value={source} onChange={(e) => { const v = e.target.value as AudioSource; onSource(v); updateSettings({ audioSource: v }) }} style={{ width: 'auto', padding: '3px 6px' }}>
           <option value="tts" disabled={!ttsSupported() || voices.length === 0}>기기 독일어 음성 (TTS){voices.length === 0 ? ' · 없음' : ''}</option>
-          <option value="file">대체 음원 (espeak-ng 기계음)</option>
+          <option value="file">{pico ? '대체 음원 (SVOX Pico 합성 음성)' : '대체 음원 (espeak-ng 기계음)'}</option>
         </select>
       </label>
       {source === 'tts' && voices.length > 0 && (
@@ -265,13 +265,13 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
               <div className="player-state">음성을 확인하는 중…</div>
             ) : (
               <>
-                <AudioSettingsBar source={source} onSource={setSource} />
+                <AudioSettingsBar source={source} onSource={setSource} pico={sets.every((x) => x.quality === 'round3-reviewed')} />
                 {source === 'file' && (
                   <div className="notice" style={{ marginTop: 10 }}>
                     {germanVoices().length === 0
                       ? '이 기기·브라우저에서 독일어 음성(TTS)을 찾지 못해 미리 만들어 둔 대체 음원을 재생합니다. '
                       : '대체 음원을 선택했습니다. '}
-                    대체 음원은 오픈소스 합성기(espeak-ng)로 만든 기계음이라 억양·속도가 실제 시험과 다릅니다. 실제 음성에 익숙해지려면 공식 모델테스트 음원(자료 페이지)과 함께 쓰세요. 더 자연스러운 음성을 원하면 Chrome(데스크톱)·Safari·Edge에서 여세요.
+                    {sets.every((x) => x.quality === 'round3-reviewed') ? '대체 음원은 오픈소스 합성기(SVOX Pico)로 미리 만든 합성 음성이라 억양·속도가 실제 시험과 다릅니다. 화자마다 음높이를 달리해 구분했습니다.' : '대체 음원은 오픈소스 합성기(espeak-ng)로 만든 기계음이라 억양·속도가 실제 시험과 다릅니다.'} 실제 음성에 익숙해지려면 공식 모델테스트 음원(자료 페이지)과 함께 쓰세요. 더 자연스러운 음성을 원하면 Chrome(데스크톱)·Safari·Edge에서 여세요.
                   </div>
                 )}
                 {error && (
