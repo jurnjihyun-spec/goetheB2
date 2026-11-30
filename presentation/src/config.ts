@@ -1,6 +1,9 @@
 // 발표 설정. 공개 저장소에 실명이 남지 않도록 실명은 코드에 두지 않는다.
+// 로컬 전용 실명 표기 (presentation/src/_local/config.local.ts, git 제외). 없으면 마스킹된 이름을 쓴다.
+const local = Object.values(import.meta.glob<{ LOCAL_META?: { presenter?: string } }>('./_local/config.local.ts', { eager: true }))[0]?.LOCAL_META
+
 export const META = {
-  presenter: 'BIT 39기 전지현',
+  presenter: local?.presenter ?? 'BIT 39기 전00',
   round: 'AIP02 Round 2',
   product: 'machbar',
   tagline: '혼자서도 해낼 수 있으니까',

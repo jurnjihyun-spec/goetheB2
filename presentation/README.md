@@ -1,6 +1,6 @@
 # machbar · AIP02 Round 2 발표자료
 
-BIT 39기 전지현 · AIP02 Round 2 웹 프레젠테이션 (16:9, 18장)
+BIT 39기 전00 · AIP02 Round 2 웹 프레젠테이션 (16:9, 18장)
 
 - 발표자료: https://jurnjihyun-spec.github.io/goetheB2/deck/
 - 프로덕트: https://jurnjihyun-spec.github.io/goetheB2/
