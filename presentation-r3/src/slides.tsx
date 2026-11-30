@@ -428,45 +428,6 @@ function IterGrading({ ctx }: { ctx: Ctx }) {
           <div key={s}><Img src={s} alt={l} /><div className="xs b" style={{ marginTop: 6 }}>{l}</div></div>
         ))}
       </div>
-      <div className="conclusion" style={{ fontSize: 23, fontWeight: 600 }}><span className="arrow">→</span>사용자 피드백을 반영한 Round 3 v2를 구현해 배포함 · 기존 세트 A는 화면에서 숨기고 개선 문항만 노출(데이터는 보존)</div>
-    </Frame>
-  )
-}
-
-/* ───────── 13 Next Step ───────── */
-function Next({ ctx }: { ctx: Ctx }) {
-  const T = [
-    { r: 'Round 2', p: '무엇을 어떻게 공부할지 판단하기 어려움', s: '실제 수험 경험 기반 맞춤형 공부 전략' },
-    { r: 'Round 3 v1', p: '학습 콘텐츠의 실제 시험 적합성 우려', s: '어휘 · 선지 · 해설 · 실전 환경 고도화' },
-    { r: 'Round 3 v2', p: '기능 증가에 따른 사용성 문제', s: '메뉴 · 단어장 · 채점 UI 개선' },
-    { r: 'Round 4', p: '맞춤 계획이 실제 학습 활동으로 이어지는가', s: '계획 중심의 문제풀이·복습 연결 (검증 예정)', next: true },
-  ]
-  const flow = ['오늘의 공부 계획 확인', '학습 과제 시작', '문제풀이', '오답 · 단어 복습', '다음 학습으로 이동']
-  return (
-    <Frame ctx={ctx} chapter={5} km={<>Round 4에서는 개별 기능의 사용성을 넘어,<br />맞춤형 공부 계획과 실제 학습 행동의 연결성을 검증할 예정</>}>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 0, marginBottom: 44 }}>
-        {T.map((t, i) => (
-          <div key={t.r} style={{ borderTop: t.next ? '3px dashed var(--p)' : `3px solid ${i === 3 ? 'var(--p)' : 'var(--t)'}`, padding: '14px 26px 0 0' }}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: t.next ? 'var(--p)' : 'var(--t)' }}>{t.r} {t.next && <span className="tag pl">예정</span>}</div>
-            <div className="xs muted" style={{ marginTop: 14 }}>{t.next ? '검증할 문제' : '문제'}</div>
-            <div style={{ fontSize: 24, fontWeight: 600 }}>{t.p}</div>
-            <div className="xs muted" style={{ marginTop: 12 }}>{t.next ? '방향' : '해결'}</div>
-            <div style={{ fontSize: 24 }}>{t.s}</div>
-          </div>
-        ))}
-      </div>
-      <div style={{ background: 'var(--n)', padding: '24px 28px', fontSize: 25, marginBottom: 44 }}>
-        <span className="lab p">Round 4 가설 방향</span>&nbsp;&nbsp;개인 맞춤형 공부 계획을 중심으로 문제풀이와 복습을 연결하면, 사용자가 무엇을 공부해야 하는지 더 명확히 이해하고 학습을 이어갈 것이다.
-      </div>
-      <div className="lab" style={{ marginBottom: 12 }}>검증 과업 · 기능 설명 없이 아래 흐름을 진행하게 하고, 어디서 멈추거나 도움을 요청하는지 관찰</div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-        {flow.map((f, i) => (
-          <div key={f} style={{ display: 'contents' }}>
-            <div style={{ flex: 1, border: '1.5px solid var(--p)', padding: '26px 10px', textAlign: 'center', fontSize: 24, fontWeight: 600 }}><span className="xs p num" style={{ marginRight: 8 }}>{i + 1}</span>{f}</div>
-            {i < flow.length - 1 && <span style={{ fontSize: 28, color: 'var(--p)' }}>→</span>}
-          </div>
-        ))}
-      </div>
     </Frame>
   )
 }
@@ -510,7 +471,6 @@ export const MAIN: SlideDef[] = [
   { C: IterMenu, chapter: 4, title: 'v2 추가 수정: 메뉴' },
   { C: IterNotebook, chapter: 4, title: 'v2 추가 수정: 단어장' },
   { C: IterGrading, chapter: 4, title: 'v2 추가 수정: 채점' },
-  { C: Next, chapter: 5, title: 'Round 4 방향' },
-  { C: Closing, chapter: 5, title: '서비스 바로가기' },
+  { C: Closing, chapter: 0, title: '서비스 바로가기' },
 ]
 export const APPENDIX: SlideDef[] = []

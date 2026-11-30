@@ -5,7 +5,6 @@ export const CHAPTERS = [
   { id: 2, en: 'Hypothesis', ko: '가설 및 해결 방향 선정' },
   { id: 3, en: 'Development', ko: '프로덕트 개선' },
   { id: 4, en: 'Validation', ko: '사용자 검증 및 추가 수정' },
-  { id: 5, en: 'Next Step', ko: '다음 라운드 방향' },
 ]
 
 export const SERVICE_URL = 'https://jurnjihyun-spec.github.io/goetheB2/'
