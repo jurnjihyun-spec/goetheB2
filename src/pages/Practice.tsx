@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { TEILE, MODULE_META, type ModuleKey } from '../data/official'
-import { setsFor, MOCK_EXAMS, getSet } from '../data/practice'
+import { setsFor, MOCK_EXAMS, PRACTICE_MOCKS, getSet } from '../data/practice'
 import { useAppState } from '../lib/storage'
 import { navigate } from '../lib/router'
 import { RefButton } from '../components/Evidence'
@@ -60,9 +60,9 @@ export default function Practice() {
                 {t.confidenceNote && <div className="xs muted" style={{ marginTop: 4 }}>{t.confidenceNote}</div>}
               </details>
               <div className="teil-actions">
-                {[...sets].sort((a, b) => (a.quality === 'round3-reviewed' ? -1 : 0) - (b.quality === 'round3-reviewed' ? -1 : 0)).map((s) => (
+                {sets.map((s) => (
                   <div key={s.id} className="stack-sm" style={{ marginTop: 0 }}>
-                    <div className="xs muted">{s.id.endsWith('-B') ? <b className="setb">세트 B · 개선판</b> : '세트 A'} · <span className="de">{s.title}</span></div>
+                    <div className="xs muted de">{s.title}</div>
                     <div className="row" style={{ gap: 6 }}>
                       <button className="btn primary sm" onClick={() => navigate(`/practice/run/${s.id}?mode=exam`)}>실전 모드</button>
                       <button className="btn sm" onClick={() => navigate(`/practice/run/${s.id}?mode=study`)}>학습 모드</button>
@@ -79,7 +79,7 @@ export default function Practice() {
       <section style={{ marginTop: 36 }}>
         <div className="section-head"><h2 className="section">모의고사 한 회 풀기</h2><span className="meta">모든 Teil을 실전처럼 이어서</span></div>
         <div className="tasks">
-          {MOCK_EXAMS.filter((m) => m.module === mod).map((m) => (
+          {PRACTICE_MOCKS.filter((m) => m.module === mod).map((m) => (
             <div key={m.id} className="task" style={{ gridTemplateColumns: '1fr auto' }}>
               <div>
                 <div className="task-title">{m.title}</div>
@@ -90,7 +90,7 @@ export default function Practice() {
           ))}
         </div>
         <p className="small muted" style={{ marginTop: 10 }}>
-          <b>세트 B(개선판)</b>는 Round 3에서 CEFR B2 기준과 공식 모델테스트 출제 형식을 바탕으로 어휘·문장 수준, 바꿔 말하기, 오답 설계를 다시 만든 문항입니다. 별도 AI 검토를 거쳤지만 전문가 검토는 받지 않았습니다. 공식 모델테스트는 <a className="link" href="#/resources">자료 페이지</a>에서 열 수 있습니다.
+          CEFR B2 기준과 공식 모델테스트 출제 형식을 바탕으로 만든 문항입니다. 별도 AI 검토를 거쳤지만 전문가 검토는 받지 않았습니다. 공식 모델테스트는 <a className="link" href="#/resources">수험 가이드</a>의 공부 자료에서 열 수 있습니다.
         </p>
       </section>
       <p className="footer-note">모든 연습문제는 machbar가 공식 모델테스트 형식을 참고해 자체 제작한 비공식 문항(AI 제작)입니다. Goethe-Institut 기출이 아니며 실제 시험과 같은 난이도를 보장하지 않습니다.</p>

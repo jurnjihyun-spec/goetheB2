@@ -4,7 +4,7 @@
 
 import { TEILE, teilInfo, toPoints, RAW_PASS, type ModuleKey } from '../data/official'
 import { STRATEGIES } from '../data/strategies'
-import { setsFor, MOCK_EXAMS } from '../data/practice'
+import { setsFor, PRACTICE_MOCKS as MOCK_EXAMS } from '../data/practice'
 import type { AppState, Profile, Attempt, WrongNote } from './storage'
 import { addDays, daysBetween } from './storage'
 

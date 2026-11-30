@@ -5,7 +5,6 @@ import { TEILE } from '../data/official'
 import { CAUSES, causeCounts } from '../lib/planner'
 import { navigate } from '../lib/router'
 import { ItemExplanation } from '../components/ResultView'
-import SubTabs from '../components/SubTabs'
 import GradeMark from '../components/GradeMark'
 
 export default function Review() {
@@ -27,7 +26,6 @@ export default function Review() {
 
   return (
     <div>
-      <SubTabs group="review" />
       <header className="page-head">
         <div>
           <h1>오답노트</h1>

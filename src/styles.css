@@ -373,8 +373,8 @@ textarea { resize: vertical; min-height: 70px; }
   .icon-link.hide-m { display: none; }
   .brand .brand-tag { display: none; }
   .icon-link.show-m { display: inline; }
-  .tabbar { display: grid; grid-template-columns: repeat(5, 1fr); position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
-  .tabbar a { text-align: center; padding: 10px 0 12px; font-size: 13px; text-decoration: none; color: var(--text-3); font-weight: 700; }
+  .tabbar { display: grid; grid-template-columns: repeat(6, 1fr); position: fixed; bottom: 0; left: 0; right: 0; z-index: 30; background: var(--surface); border-top: 1px solid var(--line); padding-bottom: env(safe-area-inset-bottom); }
+  .tabbar a { text-align: center; padding: 10px 0 12px; font-size: 12.5px; letter-spacing: -0.03em; text-decoration: none; color: var(--text-3); font-weight: 700; }
   .tabbar a.active { color: var(--green); }
   .main { padding: 18px 14px 100px; }
   .page-head h1 { font-size: 24px; }

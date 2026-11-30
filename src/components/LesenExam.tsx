@@ -286,7 +286,7 @@ export default function LesenExam({ sets, mode, taskId, title, totalMinutes }: {
           <Passages set={set} current={answers} lookupOn={mode === 'study' || submitted}
             reveal={set.items.filter((i) => submitted || checked[i.id]).flatMap((i) => i.evidence.map((e) => e.quote))} />
           {submitted && <VocabList set={set} />}
-          <p className="disclaimer">machbar가 공식 모델테스트 형식을 참고해 자체 제작한 비공식 연습문제(AI 제작)입니다. Goethe-Institut 기출이 아니며 실제 시험과 난이도가 같다고 보장하지 않습니다.{set.quality === 'round3-reviewed' && ' 세트 B는 CEFR B2 기준과 공식 모델테스트 형식을 바탕으로 다시 만들고 별도 AI 검토를 거친 문항입니다(전문가 검토 아님).'}</p>
+          <p className="disclaimer">machbar가 공식 모델테스트 형식을 참고해 자체 제작한 비공식 연습문제(AI 제작)입니다. Goethe-Institut 기출이 아니며 실제 시험과 난이도가 같다고 보장하지 않습니다.{set.quality === 'round3-reviewed' && ' CEFR B2 기준과 공식 모델테스트 형식을 바탕으로 만들고 별도 AI 검토를 거친 문항입니다(전문가 검토 아님).'}</p>
         </div>
         <div className="pane sticky-scroll">
           <div className="eyebrow" style={{ marginBottom: 6 }}>Lesen Teil {set.teil} · 문항 {set.items[0].number}–{set.items[set.items.length - 1].number}</div>

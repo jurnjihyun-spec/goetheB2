@@ -8,7 +8,6 @@ import { lookup, CONFUSABLE_SETS } from '../data/lexicon'
 import { ALL_SETS } from '../data/practice'
 import { posKo } from '../components/Words'
 import { PARA_TYPE } from '../components/ResultView'
-import SubTabs from '../components/SubTabs'
 import { download, logEvent } from '../lib/research'
 
 export const STATUS_LABEL: Record<WordStatus, string> = { new: '아직 학습 안 함', unknown: '모름', confusing: '헷갈림', known: '알고 있음' }
@@ -67,7 +66,6 @@ export default function Notebook() {
 
   return (
     <div className="nb">
-      <SubTabs group="review" />
       <header className="nb-head">
         <h1>나만의 단어장</h1>
         <div className="nb-stats">
@@ -321,7 +319,6 @@ function Compare({ onBack, onStudy }: { onBack: () => void; onStudy: (title: str
   const confuseDeck: Card[] = [...core.map((g) => ({ kind: 'confuse' as const, title: g.title, words: g.words })), ...fromItems.map((g) => ({ kind: 'confuse' as const, title: g.title, words: g.words.map((w, k) => ({ de: w.de, ko: w.ko || (g.note?.split(' / ')[k]?.replace(/^[^가-힣(]*/, '').trim() ?? '') })) }))]
   return (
     <div className="nb">
-      <SubTabs group="review" />
       <button className="linkbtn" onClick={onBack} style={{ marginBottom: 8 }}>← 단어장</button>
       <header className="nb-head">
         <h1>헷갈리는 표현 비교</h1>

@@ -119,13 +119,13 @@ export default function Today() {
           <b>문제 풀기</b>
           <span>계획과 상관없이 유형별 연습·실전 모의고사 풀기</span>
         </a>
-        <a href="#/review">
-          <b>복습</b>
-          <span>{openWrong || words.length ? `틀린 문제 ${openWrong}개 · 단어장 ${words.length}개${toLearn ? ` (외울 단어 ${toLearn})` : ''}` : '틀린 문제와 저장한 단어가 여기 모여요'}</span>
+        <a href="#/notebook">
+          <b>단어장</b>
+          <span>{words.length ? `저장한 단어 ${words.length}개${toLearn ? ` · 외울 단어 ${toLearn}개` : ''}` : '해설에서 저장한 단어를 외워요'}</span>
         </a>
-        <a href="#/plan">
-          <b>공부 계획</b>
-          <span>시험까지 {plan.daysLeft}일 날짜별 전체 일정</span>
+        <a href="#/review">
+          <b>오답노트</b>
+          <span>{openWrong ? `다시 볼 틀린 문제 ${openWrong}개` : '틀린 문제가 자동으로 모여요'}</span>
         </a>
       </nav>
 

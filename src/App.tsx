@@ -25,7 +25,8 @@ const NAV: { path: string; label: string; short: string; also?: string[]; eviden
   { path: '/', label: '홈', short: '홈' },
   { path: '/plan', label: '공부 계획', short: '계획' },
   { path: '/practice', label: '문제 풀기', short: '문제' },
-  { path: '/review', label: '복습', short: '복습', also: ['/notebook'] },
+  { path: '/notebook', label: '단어장', short: '단어장' },
+  { path: '/review', label: '오답노트', short: '오답' },
   { path: '/evidence', label: '수험 가이드', short: '가이드', also: ['/resources'] },
 ]
 
