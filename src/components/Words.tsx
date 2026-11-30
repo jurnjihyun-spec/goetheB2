@@ -154,6 +154,37 @@ export function RichText({ text, quotes = [], matcher, ctx }: { text: string; qu
   })
 }
 
+/** 본문 조회 대상: 세트 B 핵심 어휘 + 사전 전체 (세트 A 지문에서도 사전에 있는 단어는 찾을 수 있음) */
+export function lookupLemmas(items: { detail?: { keyVocab: string[] } }[]): string[] {
+  return [...new Set([...setLemmas(items), ...LEXICON.map((e) => e.lemma)])]
+}
+
+/** 지문 안에서 조회 가능한 단어 수 */
+export function countMatches(texts: string[], m: Matcher | null): number {
+  if (!m?.re) return 0
+  const found = new Set<string>()
+  for (const t of texts) for (const x of t.matchAll(m.re)) { const l = m.byStem.get(x[1].toLowerCase()); if (l) found.add(l) }
+  return found.size
+}
+
+const LK = 'machbar:lookup'
+export function useLookupToggle(): [boolean, (v: boolean) => void] {
+  const [on, setOn] = useState(() => localStorage.getItem(LK) !== 'off')
+  return [on, (v) => { localStorage.setItem(LK, v ? 'on' : 'off'); setOn(v) }]
+}
+
+/** 단어 찾기 안내 줄: 지금 쓸 수 있는지, 몇 개인지, 켜기/끄기 */
+export function LookupBar({ state, count, on, onToggle }: { state: 'ready' | 'exam' | 'script'; count?: number; on?: boolean; onToggle?: (v: boolean) => void }) {
+  if (state === 'exam') return <div className="lookup-bar off">단어 찾기는 시험 중에는 꺼져 있어요. <b>제출한 뒤</b> 또는 <b>학습 모드</b>에서 지문 단어를 눌러 뜻을 보고 단어장에 저장할 수 있어요.</div>
+  if (state === 'script') return <div className="lookup-bar off"><b>스크립트 보기</b>를 누르면 스크립트 속 단어를 눌러 뜻을 보고 단어장에 저장할 수 있어요.</div>
+  return (
+    <div className="lookup-bar">
+      <span><b>단어 찾기</b> {on ? <>· 초록 밑줄 단어 <b className="num">{count}</b>개를 누르면 뜻·문법을 보고 단어장에 저장할 수 있어요.</> : '꺼짐'}</span>
+      <button className="btn xs" onClick={() => onToggle?.(!on)}>{on ? '밑줄 끄기' : '켜기'}</button>
+    </div>
+  )
+}
+
 /** 세트 전체 핵심 어휘 (본문 조회용) */
 export function setLemmas(items: { detail?: { keyVocab: string[] } }[]): string[] {
   return [...new Set(items.flatMap((i) => i.detail?.keyVocab ?? []))].filter((l) => LEXICON.some((e) => e.lemma === l))

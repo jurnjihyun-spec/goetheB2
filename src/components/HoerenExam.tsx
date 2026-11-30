@@ -5,7 +5,7 @@ import { addAttempt, uid, setTask, useAppState, updateSettings } from '../lib/st
 import { navigate } from '../lib/router'
 import { ItemExplanation, CausePicker, ScoreHeader, VocabList, ScriptView, BulkSaveWrong } from './ResultView'
 import { loadVoices, germanVoices, playSegments, decideSource, ttsSupported, speakAnnouncement, type Playback, type AudioSource } from '../lib/audio'
-import { WordPopover, buildMatcher, setLemmas } from './Words'
+import { WordPopover, buildMatcher, lookupLemmas, LookupBar, countMatches, useLookupToggle } from './Words'
 import { logEvent } from '../lib/research'
 
 type Step =
@@ -221,7 +221,10 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
   const activeItems = activeTrack ? sets.flatMap((s) => s.tracks).find((t) => t.id === activeTrack)?.itemIds ?? [] : []
   const correct = allItems.filter((i) => answers[i.id] === i.answer).length
   const quotes = submitted ? set.items.flatMap((i) => i.evidence.map((e) => e.quote)) : []
-  const matcher = useMemo(() => (submitted || mode === 'study' ? buildMatcher(setLemmas(set.items)) : null), [submitted, mode, set])
+  const [lkOn, setLkOn] = useLookupToggle()
+  const fullMatcher = useMemo(() => (submitted || mode === 'study' ? buildMatcher(lookupLemmas(set.items)) : null), [submitted, mode, set])
+  const matcher = lkOn ? fullMatcher : null
+  const lkCount = useMemo(() => countMatches(set.tracks.flatMap((t) => t.segments.map((g) => g.text)), fullMatcher), [fullMatcher, set])
 
   return (
     <div className="focus">
@@ -327,6 +330,7 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
 
           {(submitted || (mode === 'study' && showScript)) ? (
             <>
+              <LookupBar state="ready" count={lkCount} on={lkOn} onToggle={setLkOn} />
               <div className="eyebrow" style={{ marginBottom: 8 }}>스크립트 {submitted && '· 형광 표시 = 정답 근거 문장 · ▶ 로 구간 복습'}</div>
               <ScriptView set={set} highlightQuotes={quotes} current={nowPlaying} onPlaySegment={(tid, i) => play(tid, i, i)} matcher={matcher} />
               {submitted && <VocabList set={set} />}
@@ -339,6 +343,7 @@ export default function HoerenExam({ sets, mode, taskId, title }: { sets: Hoeren
                 </div>
               ))}
               <p>스크립트는 풀이를 마친 뒤 공개됩니다{mode === 'study' ? ' (학습 모드에서는 위 버튼으로 미리 볼 수 있습니다)' : ''}.</p>
+              <LookupBar state={mode === 'study' ? 'script' : 'exam'} />
             </div>
           )}
           <p className="disclaimer">machbar가 공식 모델테스트 형식(재생 횟수·문제 읽기 시간)을 참고해 자체 제작한 비공식 듣기 연습(AI 제작 스크립트)입니다. Goethe-Institut 기출이 아니며 실제 시험 음성·난이도와 다릅니다.</p>

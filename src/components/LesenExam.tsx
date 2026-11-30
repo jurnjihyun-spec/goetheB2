@@ -8,7 +8,7 @@ import { optionsFor } from '../data/practice'
 import { addAttempt, uid, setTask } from '../lib/storage'
 import { navigate } from '../lib/router'
 import { ItemExplanation, CausePicker, ScoreHeader, VocabList, BulkSaveWrong } from './ResultView'
-import { RichText, WordPopover, buildMatcher, setLemmas } from './Words'
+import { RichText, WordPopover, buildMatcher, lookupLemmas, LookupBar, countMatches, useLookupToggle } from './Words'
 import { teilInfo } from '../data/official'
 import { logEvent } from '../lib/research'
 
@@ -20,10 +20,14 @@ function fmt(sec: number) {
 type Phase = 'intro' | 'running' | 'done'
 
 function Passages({ set, reveal, current, lookupOn }: { set: LesenSet; reveal: string[]; current: Record<string, string | null>; lookupOn: boolean }) {
-  const matcher = useMemo(() => (lookupOn ? buildMatcher(setLemmas(set.items)) : null), [lookupOn, set])
+  const [on, setOn] = useLookupToggle()
+  const full = useMemo(() => (lookupOn ? buildMatcher(lookupLemmas(set.items)) : null), [lookupOn, set])
+  const matcher = on ? full : null
+  const count = useMemo(() => countMatches(set.passages.flatMap((p) => p.paragraphs), full), [full, set])
   const ctx = { setId: set.id, teil: set.teil, module: 'lesen' as const }
   return (
     <div>
+      {lookupOn ? <LookupBar state="ready" count={count} on={on} onToggle={setOn} /> : <LookupBar state="exam" />}
       <div className="instruction de">{set.instruction}</div>
       {set.example && <p className="small muted" style={{ marginTop: -8 }}>{set.example}</p>}
       {set.passages.map((p) => (
@@ -260,7 +264,7 @@ export default function LesenExam({ sets, mode, taskId, title, totalMinutes }: {
         <div style={{ padding: '24px 36px 0' }}>
           {autoSubmitted && <div className="notice err" style={{ marginBottom: 12 }}>시험 시간이 끝나 그때까지의 답으로 자동 제출되었습니다.</div>}
           <ScoreHeader correct={correct} total={allItems.length} durationSec={elapsed} label={title} mode={mode} />
-          <p className="small muted" style={{ marginTop: -8 }}>지문의 형광 표시는 정답 근거 문장, 점선 밑줄 단어는 눌러서 뜻을 보고 단어장에 저장할 수 있는 단어입니다. 해설의 ①② 번호는 지문 표현과 문항 표현의 대응입니다.</p>
+          <p className="small muted" style={{ marginTop: -8 }}>지문의 노란 형광은 정답 근거 문장, 초록 밑줄 단어는 눌러서 뜻을 보고 단어장에 저장할 수 있는 단어입니다. 해설의 ①② 번호는 지문 표현과 문항 표현의 대응입니다.</p>
           <BulkSaveWrong sets={sets} answers={answers} />
         </div>
       )}

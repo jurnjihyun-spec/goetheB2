@@ -78,6 +78,7 @@ export default function Notebook() {
         </div>
       </header>
       {msg && <div className="notice" style={{ marginBottom: 12 }}>{msg}</div>}
+      <HowTo open={words.length === 0} />
 
       <div className="seg" style={{ marginBottom: 16 }}>
         <button className={tab === 'words' ? 'on' : ''} onClick={() => setTab('words')}>단어 {words.length}</button>
@@ -100,7 +101,7 @@ export default function Notebook() {
           </div>
           <ManualAdd />
           {words.length === 0 ? (
-            <div className="empty">아직 저장한 단어가 없습니다. 세트 B 문제를 풀고 해설의 <b>핵심 어휘</b>에서 <b>+</b>를 누르거나, 학습 모드에서 본문의 점선 밑줄 단어를 눌러 저장하세요. <a className="link" href="#/practice">문제 풀기</a></div>
+            <div className="empty">아직 저장한 단어가 없습니다. 위 <b>사용법</b>의 1단계부터 시작해 보세요.</div>
           ) : (
             <div className="wlist">
               {shown.map((w) => <WordRow key={w.lemma} w={w} />)}
@@ -145,6 +146,30 @@ export default function Notebook() {
 
       {tab === 'cards' && <Flashcards words={words} paras={paras} groups={groups} />}
     </div>
+  )
+}
+
+function HowTo({ open }: { open: boolean }) {
+  return (
+    <details className="nb-howto" open={open}>
+      <summary>단어장 사용법</summary>
+      <ol className="nb-steps">
+        <li>
+          <b>모으기</b>
+          <p>문제를 <b>학습 모드</b>로 풀면 지문 속 <span className="wlink" style={{ cursor: 'default' }}>초록 밑줄 단어</span>를 눌러 뜻을 보고 저장할 수 있어요. 실전 모드에서는 <b>제출한 뒤</b>에 같은 기능이 열리고, 틀린 문항 단어를 한 번에 저장하는 버튼도 나와요. 해설의 <b>핵심 어휘</b> 칩에서 <b>+</b>를 눌러도 저장돼요.</p>
+          <a className="btn sm primary" href="#/practice/run/L1-B?mode=study">학습 모드로 Lesen Teil 1 풀어 보기</a>
+        </li>
+        <li>
+          <b>정리하기</b>
+          <p>여기 <b>단어</b> 탭에 단어마다 뜻·문법·나온 문장이 쌓여요. 모르는 단어는 <b>모름</b>, 애매한 단어는 <b>헷갈림</b>으로 표시해 두세요. 비슷해서 헷갈리는 단어 묶음은 <b>헷갈리는 말</b> 탭에 자동으로 모여요.</p>
+        </li>
+        <li>
+          <b>복습하기</b>
+          <p><b>플래시카드</b> 탭에서 범위(모름·헷갈림·틀린 문항에서 등)를 고르고, 독일어를 보고 뜻을 떠올린 뒤 카드를 눌러 확인해요. <kbd>1</kbd> 모름 · <kbd>2</kbd> 헷갈림 · <kbd>3</kbd> 알고 있음으로 표시하면 다음 복습 범위가 정해져요.</p>
+        </li>
+      </ol>
+      <p className="xs muted">이 브라우저에만 저장됩니다. 다른 기기로 옮길 때는 JSON 내보내기 → 가져오기를 쓰세요.</p>
+    </details>
   )
 }
 
