@@ -516,3 +516,8 @@ kbd { font: 700 11px var(--font); border: 1px solid var(--line-strong); border-b
 .nb-howto > summary { cursor: pointer; font-weight: 700; }
 .nb-steps { margin: 12px 0 6px; padding-left: 20px; display: grid; gap: 12px; }
 .nb-steps p { margin: 4px 0 8px; font-size: 14.5px; color: var(--text-2); }
+
+.passage h4.para-head { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; font-size: 16px; }
+.head-slot { border: 1.5px dashed var(--line-strong); border-radius: 8px; padding: 3px 10px; font-weight: 600; font-size: 14.5px; color: var(--text-3); }
+.head-slot.filled { border-style: solid; border-color: var(--green); background: var(--green-soft); color: var(--green-text); white-space: pre; }
+.head-slot.example { border-color: var(--line); background: var(--surface-2); color: var(--text-2); }

@@ -67,7 +67,7 @@ export function ItemExplanation({ set, item, chosen }: { set: PracticeSet; item:
   if (!d) return <LegacyLikeExplanation set={set} item={item} chosen={chosen} />
   const isRF = opts.length === 2 && opts[0].key === 'r'
   const isWhoSays = (set.module === 'lesen' && set.teil === 1) || (set.module === 'hoeren' && set.teil === 3)
-  const answerText = isRF || isWhoSays || (set.module === 'lesen' && [4, 5].includes(set.teil)) ? item.prompt : set.module === 'lesen' && set.teil === 2 ? optText(item.answer) : `${item.prompt.replace(/…\s*$|:\s*$/, '').trim()} ${optText(item.answer)}`
+  const answerText = isRF || isWhoSays || (set.module === 'lesen' && set.teil === 4) ? item.prompt : set.module === 'lesen' && [2, 5].includes(set.teil) ? optText(item.answer) : `${item.prompt.replace(/…\s*$|:\s*$/, '').trim()} ${optText(item.answer)}`
   const fromList = d.paraphrase.map((p) => p.from)
   const toList = d.paraphrase.map((p) => p.to)
   const ctxBase = { setId: set.id, teil: set.teil, module: set.module, itemId: item.id }

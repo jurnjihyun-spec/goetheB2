@@ -32,7 +32,18 @@ function Passages({ set, reveal, current, lookupOn }: { set: LesenSet; reveal: s
       {set.example && <p className="small muted" style={{ marginTop: -8 }}>{set.example}</p>}
       {set.passages.map((p) => (
         <div className="passage" key={p.id}>
-          {(p.label || p.heading) && (
+          {set.teil === 5 ? (
+            <h4 className="para-head">
+              <span>{p.label}</span>
+              {(() => {
+                // 단락 제목 칸: 예시는 채워져 있고, 문항은 고른 제목이 들어간다
+                const item = set.items.find((it) => it.prompt === p.label)
+                const key = item ? current[item.id] : set.usedByExample?.[0]
+                const text = set.sharedOptions?.find((o) => o.key === key)?.text
+                return <span className={`head-slot${key ? ' filled' : ''}${item ? '' : ' example'}`}>{key ? `${key}  ${text}` : `${item?.number} 제목을 고르세요`}</span>
+              })()}
+            </h4>
+          ) : (p.label || p.heading) && (
             <h4>
               {p.label && <span className="lab">{p.label}</span>}
               <span>{p.heading}</span>
@@ -65,14 +76,15 @@ function Passages({ set, reveal, current, lookupOn }: { set: LesenSet; reveal: s
 function Question({ set, item, value, onChange, showAnswer, onCheck, mode }: {
   set: LesenSet; item: Item; value: string | null; onChange: (v: string) => void; showAnswer: boolean; onCheck?: () => void; mode: 'exam' | 'study'
 }) {
-  const opts = optionsFor(set, item)
-  const col = !!item.options
   const used = set.usedByExample ?? []
+  // Teil 5: 예시로 쓰인 제목은 빼고, 제목 전체를 선택지로 보여 준다
+  const opts = set.teil === 5 ? optionsFor(set, item).filter((o) => !used.includes(o.key)) : optionsFor(set, item)
+  const col = !!item.options || set.teil === 5
   return (
     <div className="q" id={`q-${item.id}`}>
       <div className="q-head">
         <span className="q-num">{item.number}</span>
-        <span className="q-prompt de">{item.prompt}</span>
+        <span className="q-prompt de">{set.teil === 5 ? `${item.prompt}에 맞는 제목` : item.prompt}</span>
       </div>
       <div className={`opts${col ? ' col' : ''}`} role="radiogroup" aria-label={`문항 ${item.number}`}>
         {opts.map((o) => {
@@ -277,7 +289,8 @@ export default function LesenExam({ sets, mode, taskId, title, totalMinutes }: {
         </div>
         <div className="pane sticky-scroll">
           <div className="eyebrow" style={{ marginBottom: 6 }}>Lesen Teil {set.teil} · 문항 {set.items[0].number}–{set.items[set.items.length - 1].number}</div>
-          {(set.teil === 2 || set.teil === 5) && set.sharedOptions && (
+          {set.teil === 5 && <div className="xs muted" style={{ marginBottom: 8 }}>제목 a는 예시(§ 0)에 쓰였고, 나머지 7개 중 4개는 쓰이지 않습니다.</div>}
+          {set.teil === 2 && set.sharedOptions && (
             <div className="explain" style={{ margin: '0 0 8px', background: 'transparent' }}>
               <div className="xs muted" style={{ marginBottom: 4 }}>{set.teil === 2 ? '문장 a–h (두 문장은 쓰이지 않음)' : '제목 a–h (a는 예시, 네 개는 쓰이지 않음)'}</div>
               {set.sharedOptions.map((o) => {
