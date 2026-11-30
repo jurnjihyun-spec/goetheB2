@@ -4,6 +4,7 @@ Goethe-Zertifikat B2 Lesen·Hören 독학 수험생을 위한 실제 수험 경�
 
 **사이트: https://jurnjihyun-spec.github.io/goetheB2/**  
 **AIP02 Round 2 발표자료: https://jurnjihyun-spec.github.io/goetheB2/deck/** (소스: [`presentation/`](presentation/))  
+**AIP02 Round 3 발표자료: https://jurnjihyun-spec.github.io/goetheB2/round3/** (소스: [`presentation-r3/`](presentation-r3/))  
 **AIP02 Round 3 개선 기록: [`docs/round3/`](docs/round3/)** (Round 2 상태는 `round2-baseline` 브랜치에 보존)
 
 > 시험이 얼마 남지 않은 Goethe-Zertifikat B2 독학 수험생이 **무엇을 · 왜 · 어디서** 공부할지 바로 정하고, 그 자리에서 학습을 시작·기록하도록 돕는 웹 서비스.

@@ -1,5 +1,7 @@
 # AIP02 Round 3 문서
 
+발표 웹사이트: https://jurnjihyun-spec.github.io/goetheB2/round3/ (소스 `presentation-r3/`, 스크립트 `presentation-r3/speaker-notes.md`)
+
 논리 흐름: Round 2 검증 → Round 3 문제 → 이슈 트리 → 가설 → 해결 방향 선정 → 프로덕트 변경 → 사용자 검증
 
 | 순서 | 문서 | 내용 |
