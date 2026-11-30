@@ -306,3 +306,43 @@ export const LEXICON: LexEntry[] = [
 
 const byLemma = new Map(LEXICON.map((e) => [e.lemma, e]))
 export const lookup = (lemma: string) => byLemma.get(lemma)
+
+/** 형태가 비슷해 헷갈리는 동사 묶음 (B2 독해·청해에서 자주 섞이는 접두사 동사) */
+export const CONFUSABLE_SETS: { title: string; words: { de: string; ko: string }[] }[] = [
+  {
+    title: 'fordern 계열',
+    words: [
+      { de: 'fordern', ko: '(사람이) 요구하다' },
+      { de: 'fördern', ko: '지원하다, 장려하다' },
+      { de: 'auffordern', ko: '(jdn. zu etw.) 요청하다, 촉구하다' },
+      { de: 'erfordern', ko: '(일·상황이) 필요로 하다' },
+    ],
+  },
+  {
+    title: 'nehmen 계열',
+    words: [
+      { de: 'aufnehmen', ko: '받아들이다, 수용하다; 녹음하다; (활동을) 시작하다' },
+      { de: 'annehmen', ko: '(제안·초대를) 받아들이다; 가정하다' },
+      { de: 'übernehmen', ko: '넘겨받다, (책임·일을) 맡다' },
+      { de: 'wahrnehmen', ko: '지각하다, 알아차리다; (기회·권리를) 활용하다' },
+    ],
+  },
+  {
+    title: 'heben 계열',
+    words: [
+      { de: 'aufheben', ko: '줍다; 보관하다; (규정을) 폐지하다' },
+      { de: 'abheben', ko: '(돈을) 인출하다; (비행기가) 이륙하다' },
+      { de: 'anheben', ko: '들어 올리다; (가격·세금을) 인상하다' },
+      { de: 'erheben', ko: '(요금·세금을) 징수하다; (이의를) 제기하다' },
+    ],
+  },
+  {
+    title: 'schließen 계열',
+    words: [
+      { de: 'ausschließen', ko: '배제하다, 제외하다' },
+      { de: 'abschließen', ko: '잠그다; 끝마치다; (계약을) 체결하다' },
+      { de: 'anschließen', ko: '연결하다; (sich) 합류하다, 동조하다' },
+      { de: 'einschließen', ko: '가두다; 포함하다' },
+    ],
+  },
+]

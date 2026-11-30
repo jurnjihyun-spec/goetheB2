@@ -22,3 +22,5 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+# 실명·인터뷰 원문 등 로컬 전용 기록 (공개 저장소에 올리지 않음)
+docs/round3/_local/

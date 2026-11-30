@@ -7,6 +7,7 @@ import { ItemExplanation, CausePicker, ScoreHeader, VocabList, ScriptView, BulkS
 import { loadVoices, germanVoices, playSegments, decideSource, ttsSupported, speakAnnouncement, type Playback, type AudioSource } from '../lib/audio'
 import { WordPopover, buildMatcher, lookupLemmas, LookupBar, countMatches, useLookupToggle } from './Words'
 import { logEvent } from '../lib/research'
+import GradeMark, { gradeOf } from './GradeMark'
 
 type Step =
   | { type: 'instr'; setIdx: number; label: string }
@@ -75,7 +76,7 @@ function Question({ set, item, value, onChange, submitted, active }: { set: Hoer
   return (
     <div className="q" style={active ? { background: 'var(--sage-light)', margin: '0 -12px', padding: '14px 12px' } : undefined}>
       <div className="q-head">
-        <span className="q-num">{item.number}</span>
+        <span className="q-num"><GradeMark n={item.number} grade={submitted ? gradeOf(value, item.answer) : null} /></span>
         <span className="q-prompt">{item.prompt}</span>
       </div>
       <div className={`opts${col ? ' col' : ''}`} role="radiogroup" aria-label={`문항 ${item.number}`}>

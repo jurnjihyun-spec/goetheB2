@@ -23,7 +23,7 @@ export function startTask(task: PlanTask, dayTasks: PlanTask[]) {
 
 export function startLabel(task: PlanTask): string | null {
   const a = task.action
-  if (a.type === 'practice') return a.mode === 'exam' ? '문제 풀기' : '다시 풀기'
+  if (a.type === 'practice') return a.mode === 'exam' ? '시작' : '다시 풀기'
   if (a.type === 'mock') return '모의고사 시작'
   if (a.type === 'review') return '오답노트 열기'
   if (a.type === 'external') return '자료 열기 ↗'

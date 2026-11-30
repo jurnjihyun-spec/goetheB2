@@ -1,5 +1,5 @@
 import { Fragment, useState, type ReactNode } from 'react'
-import { useNotebook, saveWord, saveWords, removeWord, savePara } from '../lib/notebook'
+import { useNotebook, saveWords, savePara } from '../lib/notebook'
 import { lookup } from '../data/lexicon'
 import { logEvent } from '../lib/research'
 import { RichText, type Matcher } from './Words'
@@ -72,7 +72,6 @@ export function ItemExplanation({ set, item, chosen }: { set: PracticeSet; item:
   const toList = d.paraphrase.map((p) => p.to)
   const ctxBase = { setId: set.id, teil: set.teil, module: set.module, itemId: item.id }
   const ctxSentence = item.evidence.map((e) => e.quote).join(' … ')
-  const unsaved = d.keyVocab.filter((v) => !nb.words[v])
   const wrongKeys = Object.keys(d.distractors)
   return (
     <div className="explain x2">
@@ -114,8 +113,9 @@ export function ItemExplanation({ set, item, chosen }: { set: PracticeSet; item:
         </div>
       </div>
       <div className="small" style={{ marginTop: 6 }}>{item.explanation}</div>
+      <VocabSaver keyVocab={d.keyVocab} ctx={{ ...ctxBase, sentence: ctxSentence, ko: d.evidenceKo }} fromWrong={!!chosen && chosen !== item.answer} />
       <details className="x2-more" onToggle={(e) => (e.currentTarget as HTMLDetailsElement).open && logEvent('explanation_open', { setId: set.id, itemId: item.id })} open={!!chosen && chosen !== item.answer}>
-        <summary>오답 {wrongKeys.length}개가 틀린 이유 · 핵심 어휘 {d.keyVocab.length}개</summary>
+        <summary>오답 {wrongKeys.length}개가 틀린 이유{d.confusables?.length ? ' · 헷갈리는 말' : ''}</summary>
         <div className="x2-row" style={{ marginTop: 8 }}>
           <div className="x2-lab">오답</div>
           <div>
@@ -131,26 +131,6 @@ export function ItemExplanation({ set, item, chosen }: { set: PracticeSet; item:
             ))}
           </div>
         </div>
-        <div className="x2-row">
-          <div className="x2-lab">핵심 어휘</div>
-          <div>
-            <div className="vchips">
-              {d.keyVocab.map((v) => {
-                const e = lookup(v)
-                const saved = !!nb.words[v]
-                return (
-                  <button key={v} className={`vchip${saved ? ' saved' : ''}`} title={saved ? '단어장에 있음 (누르면 빼기)' : '단어장에 저장'}
-                    onClick={() => { if (saved) removeWord(v); else { saveWord(v, { ...ctxBase, sentence: ctxSentence, ko: d.evidenceKo }, { fromWrong: !!chosen && chosen !== item.answer }); logEvent('word_save', { ...ctxBase, value: v }) } }}>
-                    <span className="de">{v}</span> <span className="xs muted">{e?.ko}</span> <span className="vmark">{saved ? '✓' : '+'}</span>
-                  </button>
-                )
-              })}
-            </div>
-            {unsaved.length > 1 && (
-              <button className="btn xs" style={{ marginTop: 6 }} onClick={() => { saveWords(unsaved.map((v) => ({ lemma: v, ctx: { ...ctxBase, sentence: ctxSentence, ko: d.evidenceKo }, fromWrong: !!chosen && chosen !== item.answer }))); logEvent('word_bulk_save', { ...ctxBase, value: String(unsaved.length) }) }}>이 문항 어휘 모두 저장 ({unsaved.length})</button>
-            )}
-          </div>
-        </div>
         {d.confusables && d.confusables.length > 0 && (
           <div className="x2-row">
             <div className="x2-lab">헷갈리는 말</div>
@@ -158,6 +138,57 @@ export function ItemExplanation({ set, item, chosen }: { set: PracticeSet; item:
           </div>
         )}
       </details>
+    </div>
+  )
+}
+
+/** 핵심 어휘: 단어마다 "단어장에 저장" 버튼, 여러 개 골라 한 번에 저장, 저장 후 단어장 바로가기 */
+function VocabSaver({ keyVocab, ctx, fromWrong }: { keyVocab: string[]; ctx: { setId: string; teil: number; module: 'lesen' | 'hoeren'; itemId: string; sentence: string; ko: string }; fromWrong: boolean }) {
+  const nb = useNotebook()
+  const [sel, setSel] = useState<string[]>([])
+  const [justSaved, setJustSaved] = useState(0)
+  const save = (list: string[]) => {
+    const fresh = list.filter((v) => !nb.words[v])
+    if (!fresh.length) return
+    saveWords(fresh.map((v) => ({ lemma: v, ctx, fromWrong })))
+    logEvent(fresh.length > 1 ? 'word_bulk_save' : 'word_save', { setId: ctx.setId, itemId: ctx.itemId, value: fresh.join(',') })
+    setSel([])
+    setJustSaved(fresh.length)
+  }
+  const unsaved = keyVocab.filter((v) => !nb.words[v])
+  return (
+    <div className="x2-row">
+      <div className="x2-lab">핵심 어휘</div>
+      <div>
+        <div className="vlist">
+          {keyVocab.map((v) => {
+            const e = lookup(v)
+            const saved = !!nb.words[v]
+            return (
+              <div key={v} className={`vrow${saved ? ' saved' : ''}`}>
+                <label className="vcheck">
+                  <input type="checkbox" disabled={saved} checked={saved || sel.includes(v)} onChange={(ev) => setSel((s) => (ev.target.checked ? [...s, v] : s.filter((x) => x !== v)))} aria-label={`${v} 선택`} />
+                  <span className="de b">{v}</span>
+                  <span className="small sub">{e?.ko}</span>
+                </label>
+                {saved
+                  ? <span className="vsaved">✓ 저장됨</span>
+                  : <button className="btn xs" onClick={() => save([v])}>단어장에 저장</button>}
+              </div>
+            )
+          })}
+        </div>
+        <div className="row" style={{ gap: 8, marginTop: 8 }}>
+          {unsaved.length > 0 && (
+            <button className="btn xs primary" disabled={!sel.length} onClick={() => save(sel)}>
+              {sel.length ? `선택한 ${sel.length}개 단어장에 저장` : '단어를 골라 한 번에 저장'}
+            </button>
+          )}
+          {unsaved.length > 1 && <button className="btn xs ghost" onClick={() => save(unsaved)}>모두 저장 ({unsaved.length})</button>}
+          {(justSaved > 0 || unsaved.length < keyVocab.length) && <a className="btn xs ghost" href="#/notebook">단어장으로 가기 →</a>}
+        </div>
+        {justSaved > 0 && <div className="xs" style={{ color: 'var(--green-text)', marginTop: 4 }}>{justSaved}개를 단어장에 저장했어요. 이미 있는 단어는 다시 저장되지 않아요.</div>}
+      </div>
     </div>
   )
 }
@@ -170,13 +201,13 @@ export function BulkSaveWrong({ sets, answers }: { sets: PracticeSet[]; answers:
   const list = wrong.flatMap(({ s, i }) => i.detail!.keyVocab.map((v) => ({ lemma: v, ctx: { setId: s.id, teil: s.teil, module: s.module, itemId: i.id, sentence: i.evidence.map((e) => e.quote).join(' … '), ko: i.detail!.evidenceKo }, fromWrong: true })))
   const fresh = [...new Set(list.map((x) => x.lemma))].filter((l) => !nb.words[l])
   if (!wrong.length) return null
-  if (done != null) return <div className="notice" style={{ marginTop: 10 }}>틀린 문항 {wrong.length}개의 어휘 {done}개를 단어장에 저장했습니다. <a className="link" href="#/notebook">단어장 보기</a></div>
+  if (done != null) return <div className="notice bulk" style={{ marginTop: 10 }}>틀린 문항 {wrong.length}개의 단어 {done}개를 단어장에 저장했어요. <a className="btn xs primary" style={{ marginLeft: 8 }} href="#/notebook">단어장으로 가기 →</a></div>
   if (!fresh.length) return <div className="small muted" style={{ marginTop: 10 }}>틀린 문항의 핵심 어휘는 이미 모두 단어장에 있습니다. <a className="link" href="#/notebook">단어장 보기</a></div>
   return (
     <div className="notice bulk" style={{ marginTop: 10 }}>
       <div>틀린 문항 <b>{wrong.length}개</b>의 핵심 어휘 <b>{fresh.length}개</b>를 단어장에 저장할까요? 근거 문장도 함께 저장됩니다.</div>
       <div className="row" style={{ marginTop: 8, gap: 6 }}>
-        <button className="btn sm primary" onClick={() => { saveWords(list.filter((x) => fresh.includes(x.lemma))); setDone(fresh.length); logEvent('word_bulk_save', { value: String(fresh.length), detail: 'wrong-items' }) }}>저장하기</button>
+        <button className="btn sm primary" onClick={() => { saveWords(list.filter((x) => fresh.includes(x.lemma))); setDone(fresh.length); logEvent('word_bulk_save', { value: String(fresh.length), detail: 'wrong-items' }) }}>틀린 문항 단어 모두 단어장에 저장</button>
         <details className="small"><summary style={{ cursor: 'pointer' }}>단어 미리 보기</summary><div className="de xs" style={{ marginTop: 4 }}>{fresh.join(', ')}</div></details>
       </div>
     </div>

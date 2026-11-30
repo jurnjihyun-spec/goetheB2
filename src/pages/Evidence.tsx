@@ -5,6 +5,7 @@ import { HEADLINES, STRATEGY_PLAIN, STRATEGY_EXAMPLES } from '../data/howto'
 import { useAppState } from '../lib/storage'
 import { matchExperience, LANG_LABEL, SOURCE_LABEL, isFailureCase, type Experience } from '../lib/matching'
 import { RefButton, openEvidence } from '../components/Evidence'
+import SubTabs from '../components/SubTabs'
 
 type Filters = {
   period: 'all' | 'short' | 'mid' | 'unknown'
@@ -119,6 +120,7 @@ export default function Evidence() {
 
   return (
     <div>
+      <SubTabs group="guide" />
       <header className="page-head">
         <div>
           <h1>실제 합격자들의 공부법</h1>

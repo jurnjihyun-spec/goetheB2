@@ -11,6 +11,7 @@ import { ItemExplanation, CausePicker, ScoreHeader, VocabList, BulkSaveWrong } f
 import { RichText, WordPopover, buildMatcher, lookupLemmas, LookupBar, countMatches, useLookupToggle } from './Words'
 import { teilInfo } from '../data/official'
 import { logEvent } from '../lib/research'
+import GradeMark, { gradeOf } from './GradeMark'
 
 function fmt(sec: number) {
   const s = Math.max(0, sec)
@@ -83,7 +84,7 @@ function Question({ set, item, value, onChange, showAnswer, onCheck, mode }: {
   return (
     <div className="q" id={`q-${item.id}`}>
       <div className="q-head">
-        <span className="q-num">{item.number}</span>
+        <span className="q-num"><GradeMark n={item.number} grade={showAnswer ? gradeOf(value, item.answer) : null} /></span>
         <span className="q-prompt de">{set.teil === 5 ? `${item.prompt}에 맞는 제목` : item.prompt}</span>
       </div>
       <div className={`opts${col ? ' col' : ''}`} role="radiogroup" aria-label={`문항 ${item.number}`}>
@@ -266,7 +267,7 @@ export default function LesenExam({ sets, mode, taskId, title, totalMinutes }: {
             if (submitted) cls += answers[it.id] === it.answer ? ' ok' : ' bad'
             else if (answers[it.id]) cls += ' done'
             if (inTab) cls += ' cur'
-            return <button key={it.id} className={cls} onClick={() => goItem(it)} title={answers[it.id] ? '응답함' : '미응답'}>{it.number}</button>
+            return <button key={it.id} className={cls} onClick={() => goItem(it)} title={answers[it.id] ? '응답함' : '미응답'}>{submitted ? <GradeMark size="sm" n={it.number} grade={answers[it.id] === it.answer ? 'right' : 'wrong'} /> : it.number}</button>
           })}
           {!submitted && <span className="xs muted" style={{ marginLeft: 8 }}>미응답 {open}</span>}
         </div>

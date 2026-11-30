@@ -10,5 +10,9 @@
 | 4 | [question-quality-rubric.md](question-quality-rubric.md) | 문항 검토 기준 |
 | 5 | [question-review-results.md](question-review-results.md) | 별도 AI 검토 결과와 반영 내역 (전문가 검토 아님) |
 | 6 | [before-after.md](before-after.md) | 변경 전후 (기존 문제 → 근거 → 변경 → 기대 가치) |
-| 7 | [user-test-guide.md](user-test-guide.md) | 버전 A/B/C 비교 테스트 진행 방법 (아직 진행 전) |
-| - | [screenshots/](screenshots/) | `round2/` 변경 전, `round3/` 변경 후 화면 |
+| 7 | [user-test-guide.md](user-test-guide.md) | 버전 A/B/C 비교 테스트 진행 방법 |
+| 8 | [improvement-summary.md](improvement-summary.md) | Round 2 → v1 → v2 전체 개선 요약 |
+| 9 | [question-before-after.md](question-before-after.md) | 실제 문항 수정 전후 (같은 문항 / 대표 사례 구분) |
+| 10 | [iteration-after-idi.md](iteration-after-idi.md) | IDI 피드백 → 문제 → 수정 → 화면 (v1 → v2) |
+| 11 | [ui-before-after.md](ui-before-after.md) | v1·v2 화면 캡처 목록 |
+| - | [screenshots/](screenshots/) | `round2/` Round 2, `round3/` Round 3 v1 기능, `v1/`·`v2/` IDI 전후 같은 화면 비교 |

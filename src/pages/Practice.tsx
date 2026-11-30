@@ -22,7 +22,8 @@ export default function Practice() {
       <header className="page-head">
         <div>
           <h1>문제 풀기</h1>
-          <p>{meta.note} <b>실전 모드</b>는 시험처럼 시간·재생 횟수를 지키고 해설은 제출 뒤에 보여 줘요. <b>학습 모드</b>는 문항마다 정답을 확인하고, 본문 단어를 눌러 뜻을 보고 단어장에 저장할 수 있어요.</p>
+          <p className="role-line">원하는 유형을 골라 직접 풀어 보는 곳이에요. 오늘 계획에 있는 문제는 <a className="link" href="#/">홈</a>에서 바로 시작할 수 있어요.</p>
+          <p className="small muted">{meta.note} <b>실전 모드</b>는 시험처럼 시간을 재고 해설은 제출 뒤에, <b>학습 모드</b>는 문항마다 정답과 단어를 바로 확인해요.</p>
         </div>
         <div className="seg">
           <button className={mod === 'lesen' ? 'on' : ''} onClick={() => setMod('lesen')}>Lesen</button>

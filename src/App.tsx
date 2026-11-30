@@ -20,14 +20,13 @@ function hashQuery(): URLSearchParams {
   return new URLSearchParams(h.includes('?') ? h.split('?')[1] : '')
 }
 
-const NAV: { path: string; label: string; short?: string; evidence?: boolean }[] = [
-  { path: '/', label: '오늘 공부', short: '오늘' },
+/** 사용자가 하려는 일 기준 메뉴 (Round 3 v2) */
+const NAV: { path: string; label: string; short: string; also?: string[]; evidence?: boolean }[] = [
+  { path: '/', label: '홈', short: '홈' },
   { path: '/plan', label: '공부 계획', short: '계획' },
   { path: '/practice', label: '문제 풀기', short: '문제' },
-  { path: '/review', label: '오답노트' },
-  { path: '/notebook', label: '단어장' },
-  { path: '/evidence', label: '합격 후기', short: '후기', evidence: true },
-  { path: '/resources', label: '자료' },
+  { path: '/review', label: '복습', short: '복습', also: ['/notebook'] },
+  { path: '/evidence', label: '수험 가이드', short: '가이드', also: ['/resources'] },
 ]
 
 export default function App() {
@@ -71,7 +70,9 @@ export default function App() {
 
   const p = state.profile
   const dleft = p ? daysBetween(todayISO(), p.examDate) : null
-  const nav = NAV.filter((n) => !n.evidence || showEvidence)
+  // 근거 숨김 테스트 모드(A)에서는 수험 가이드가 공부 자료로 바로 열린다
+  const nav = NAV.map((n) => (n.path === '/evidence' && !showEvidence ? { ...n, path: '/resources', also: [] } : n))
+  const isOn = (n: (typeof NAV)[number]) => path === n.path || (n.also ?? []).includes(path)
 
   return (
     <div className="shell">
@@ -80,12 +81,11 @@ export default function App() {
           <a className="brand" href="#/"><span className="logo">m</span>machbar<span className="brand-tag">혼자서도 해낼 수 있으니까</span></a>
           <nav aria-label="주 메뉴">
             {nav.map((n) => (
-              <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''}>{n.label}</a>
+              <a key={n.path} href={`#${n.path}`} className={isOn(n) ? 'active' : ''}>{n.label}</a>
             ))}
           </nav>
           <div className="right">
             <a className="icon-link hide-m" href="#/about">이용 안내</a>
-            <a className="icon-link show-m" href="#/resources">자료</a>
             <a className="icon-link" href="#/profile">내 정보</a>
             {dleft != null && <span className="dday-pill">D-{dleft}</span>}
           </div>
@@ -95,8 +95,8 @@ export default function App() {
       <main className="main">{page}</main>
 
       <nav className="tabbar" aria-label="하단 메뉴">
-        {nav.filter((n) => n.path !== '/resources' && n.path !== '/review').slice(0, 5).map((n) => (
-          <a key={n.path} href={`#${n.path}`} className={path === n.path ? 'active' : ''}>{n.short ?? n.label}</a>
+        {nav.map((n) => (
+          <a key={n.path} href={`#${n.path}`} className={isOn(n) ? 'active' : ''}>{n.short}</a>
         ))}
       </nav>
       <EvidenceDrawer />

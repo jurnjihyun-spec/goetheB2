@@ -5,6 +5,8 @@ import { TEILE } from '../data/official'
 import { CAUSES, causeCounts } from '../lib/planner'
 import { navigate } from '../lib/router'
 import { ItemExplanation } from '../components/ResultView'
+import SubTabs from '../components/SubTabs'
+import GradeMark from '../components/GradeMark'
 
 export default function Review() {
   const state = useAppState()
@@ -25,10 +27,11 @@ export default function Review() {
 
   return (
     <div>
+      <SubTabs group="review" />
       <header className="page-head">
         <div>
           <h1>오답노트</h1>
-          <p>푼 문제는 자동으로 쌓여요. 틀린 이유를 골라 두면 다음 계획이 거기에 맞게 바뀌어요. (내가 고른 이유일 뿐, 실력을 진단한 결과는 아니에요.)</p>
+          <p>틀린 문제가 자동으로 모여요. 다시 풀고, 틀린 이유를 골라 두면 다음 계획에 반영돼요.</p>
         </div>
       </header>
 
@@ -75,7 +78,8 @@ export default function Review() {
             return (
               <div key={n.itemId} className="wn">
                 <div>
-                  <div className="row" style={{ gap: 6 }}>
+                  <div className="row" style={{ gap: 8 }}>
+                    <span className="q-num wn-num"><GradeMark n={item.number} grade={r ? (r === item.answer ? 'right' : 'wrong') : 'wrong'} /></span>
                     <span className="tag">{mod === 'lesen' ? 'Lesen' : 'Hören'} T{set.teil} · {item.number}번</span>
                     <span className="xs muted num">{n.addedAt.slice(0, 10)}</span>
                     {n.retryCorrect && <span className="tag ok">다시 풀어 맞힘</span>}

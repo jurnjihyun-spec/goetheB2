@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { RESOURCES, CATEGORY_LABEL, type ResourceCategory } from '../data/resources'
+import SubTabs from '../components/SubTabs'
 
 const PRICE: Record<string, string> = { free: '무료', paid: '유료', mixed: '일부 무료', unknown: '확인 필요' }
 const ORDER: ResourceCategory[] = ['official', 'mock', 'listening-content', 'book', 'experience']
@@ -9,6 +10,7 @@ export default function Resources() {
   const list = RESOURCES.filter((r) => mod === 'all' || r.modules.includes(mod))
   return (
     <div>
+      <SubTabs group="guide" />
       <header className="page-head">
         <div>
           <h1>공부 자료</h1>

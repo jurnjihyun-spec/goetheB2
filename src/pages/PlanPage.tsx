@@ -23,8 +23,9 @@ export default function PlanPage() {
     <div>
       <header className="page-head">
         <div>
-          <h1>시험까지 공부 계획</h1>
-          <p>남은 {plan.days.length}일 동안 약 {Math.round(totalMin / 60)}시간, 모의고사 {mocks}번. 문제를 풀고 오답을 기록하면 아직 시작하지 않은 날 계획이 자동으로 바뀌어요.</p>
+          <h1>공부 계획</h1>
+          <p className="role-line">시험까지 무엇을 어떤 순서로 공부할지 날짜별로 정리한 곳이에요. 과업의 <b>시작</b> 버튼을 누르면 그 문제가 바로 열려요.</p>
+          <p className="small muted">남은 {plan.days.length}일 동안 약 {Math.round(totalMin / 60)}시간, 모의고사 {mocks}번. 문제를 풀고 오답을 기록하면 아직 시작하지 않은 날 계획이 자동으로 바뀌어요. 계획과 상관없이 풀고 싶으면 <a className="link" href="#/practice">문제 풀기</a>로 가세요.</p>
         </div>
         <button className="btn" onClick={() => navigate('/profile')}>시험일·점수 수정</button>
       </header>
