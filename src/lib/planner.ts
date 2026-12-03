@@ -7,8 +7,10 @@ import { STRATEGIES } from '../data/strategies'
 import { setsFor, PRACTICE_MOCKS as MOCK_EXAMS } from '../data/practice'
 import type { AppState, Profile, Attempt, WrongNote } from './storage'
 import { addDays, daysBetween } from './storage'
+import { dayOf, goalOf, unseen, estimateMinutes as vocabMinutes, vocabTaskId, B2_WORDS } from './vocab'
+import { AREA_INFO, type DiagArea } from '../data/diagnosis'
 
-export type Phase = 'diagnose' | 'build' | 'simulate' | 'taper'
+export type Phase = 'diagnose' | 'build' | 'simulate' | 'taper' | 'off'
 
 export type TaskAction =
   | { type: 'practice'; setId: string; mode: 'exam' | 'study' }
@@ -16,6 +18,7 @@ export type TaskAction =
   | { type: 'review' }
   | { type: 'external'; url: string; label: string }
   | { type: 'self'; label: string }
+  | { type: 'vocab' }
 
 export interface PlanTask {
   id: string
@@ -53,6 +56,8 @@ export interface TeilEstimate {
   share: number
   hard: boolean
   maintenance: boolean
+  /** 간편 진단 결과로 높인 비중 (1 = 변화 없음) */
+  diagBoost: number
 }
 
 export interface ModuleEstimate {
@@ -131,6 +136,7 @@ export function estimateTeile(p: Profile, attempts: Attempt[]): TeilEstimate[] {
         source = '영역 점수에서 추정'
       }
       const tr = TRAINABILITY[key].value
+      const diagBoost = diagnosisBoost(p, key)
       const hard = p.hardest.includes(key)
       const maintenance = accuracy != null && accuracy >= 0.8
       const effAcc = accuracy ?? 0.5
@@ -138,7 +144,8 @@ export function estimateTeile(p: Profile, attempts: Attempt[]): TeilEstimate[] {
       // 우선순위 = 예상 감점 문항 수 × 단기 훈련 가능성 × 자기 보고 취약 가중 × 유지 단계 감쇠
       let priority = expectedLost * tr * (hard ? 1.25 : 1) * (maintenance ? 0.5 : 1)
       if (accuracy == null) priority = Math.max(priority, 1) // 정보 없음 → 진단 대상
-      result.push({ module: m, teil: t.teil, items: t.items, accuracy, source, expectedLost, trainability: tr, priority, share: 0, hard, maintenance })
+      priority *= diagBoost
+      result.push({ module: m, teil: t.teil, items: t.items, accuracy, source, expectedLost, trainability: tr, priority, share: 0, hard, maintenance, diagBoost })
     }
   }
   for (const m of modulesOf(p)) {
@@ -147,6 +154,18 @@ export function estimateTeile(p: Profile, attempts: Attempt[]): TeilEstimate[] {
     for (const r of list) r.share = r.priority / sum
   }
   return result
+}
+
+/** 간편 진단 영역 정답률이 낮을수록 관련 Teil 비중을 높인다: 1 + 0.6 × (1 − 정답률), 여러 영역이면 큰 값 */
+export function diagnosisBoost(p: Profile, teilKey: string): number {
+  const areas = p.diagnosis?.areas
+  if (!areas) return 1
+  let b = 1
+  for (const [area, r] of Object.entries(areas) as [DiagArea, { correct: number; total: number }][]) {
+    if (!r || !r.total || !AREA_INFO[area].teile.includes(teilKey)) continue
+    b = Math.max(b, 1 + 0.6 * (1 - r.correct / r.total))
+  }
+  return Math.round(b * 100) / 100
 }
 
 export function estimateModules(p: Profile, teile: TeilEstimate[]): ModuleEstimate[] {
@@ -355,7 +374,7 @@ function mockTask(date: string, module: ModuleKey, ctx: Ctx, final: boolean): Pl
   if (!usedApp && !final) {
     ctx.usedSets.add(`mock:${appMock.id}`)
     action = { type: 'mock', mockId: appMock.id }
-    src = 'machbar 전체 모의 세트 A'
+    src = 'machbar 전체 모의고사'
   } else if (!ctx.usedSets.has(`official-mock:${module}`)) {
     ctx.usedSets.add(`official-mock:${module}`)
     action = { type: 'external', url: 'https://www.goethe.de/pro/relaunch/prf/materialien/B2/b2_modellsatz_erwachsene.pdf', label: '공식 Modellsatz PDF' }
@@ -380,6 +399,7 @@ function mockTask(date: string, module: ModuleKey, ctx: Ctx, final: boolean): Pl
 }
 
 // ── 메인 ──
+const B2_TOTAL = B2_WORDS.length
 
 export function generatePlan(state: AppState, today: string): Plan | null {
   const p = state.profile
@@ -432,11 +452,19 @@ export function generatePlan(state: AppState, today: string): Plan | null {
     return best
   }
 
+  let dayCap = budget
   function fillBuild(date: string, i: number, tasks: PlanTask[], remaining: number, useMods: ModuleKey[]): number {
     if (openWrong > 0 && i % 2 === 1 && !tasks.some((t) => t.kind === 'review')) {
       const t = wrongReviewTask(date, openWrong)
       tasks.push(t)
       remaining -= t.minutes
+    }
+    // 두 영역 몫이 각각 25분이 안 되면(짧은 날·어휘 뒤 남은 시간) 하루 한 영역씩 번갈아 배정
+    if (useMods.length === 2 && remaining * Math.min(...modules.map((x) => x.share)) < 25 && remaining >= 25) {
+      const [a, b] = [...modules].sort((x, y) => y.share - x.share)
+      // 비중이 큰 영역을 더 자주: 비중 0.6 이상이면 3일 중 2일
+      const pick = a.share >= 0.6 ? (i % 3 === 2 ? b.module : a.module) : (i % 2 === 0 ? a.module : b.module)
+      useMods = [pick]
     }
     const shares = useMods.length === mods.length ? modules : useMods.map((m) => ({ ...modules.find((x) => x.module === m)!, share: 1 / useMods.length }))
     for (const m of useMods) {
@@ -456,8 +484,15 @@ export function generatePlan(state: AppState, today: string): Plan | null {
         guard++
       }
     }
-    return budget - tasks.reduce((s, t) => s + t.minutes, 0)
+    return dayCap - tasks.reduce((s, t) => s + t.minutes, 0)
   }
+
+  // 어휘: 남은 미학습 단어를 학습일마다 목표 수만큼 배정
+  const goal = goalOf(state)
+  let unseenLeft = unseen(state).length
+  let hasLearned = Object.keys(state.vocab.words).length > 0
+  const startMode = p.startMode ?? 'mock'
+  const adj = state.adjust
 
   for (let i = 0; i < N; i++) {
     const date = addDays(today, i)
@@ -465,9 +500,47 @@ export function generatePlan(state: AppState, today: string): Plan | null {
     const tasks: PlanTask[] = []
     let phase: Phase = 'build'
     let label = '집중 연습'
-    let remaining = budget
+    // 날짜별 조정: 줄이기 50%, 늘리기 150%, 쉬는 날 0, 직접 입력
+    const ov = adj.overrides[date]
+    let cap = budget
+    if (ov) cap = ov.minutes != null ? ov.minutes : ov.mode === 'off' ? 0 : ov.mode === 'less' ? Math.round(budget * 0.5) : ov.mode === 'more' ? Math.round(budget * 1.5) : budget
+    if (cap <= 0) {
+      days.push({ date, index: i, phase: 'off', label: '쉬는 날', tasks: [], minutes: 0 })
+      continue
+    }
+    // 다른 날에서 옮겨 온 과업만큼 그날 새로 만드는 과업을 줄인다
+    const carriedMin = (adj.carry[date] ?? []).reduce((s, id) => s + (adj.pool[id]?.minutes ?? 0), 0)
+    dayCap = Math.max(0, cap - carriedMin)
+    let remaining = dayCap
 
-    if (i === 0 && unknownTeile.length > 0) {
+    // 오늘의 B2 어휘 (문제풀이와 별개, 매 학습일)
+    {
+      let nNew: number, nRev: number | null
+      if (i === 0) {
+        const d = dayOf(state, date)
+        nNew = d.newIds.length
+        nRev = d.reviewIds.length
+      } else {
+        nNew = Math.min(goal, Math.max(0, unseenLeft))
+        nRev = hasLearned ? null : 0 // 미래 복습 수는 그날 학습 결과에 따라 정해진다
+      }
+      unseenLeft -= nNew
+      if (nNew > 0) hasLearned = true
+      const min = nRev == null ? vocabMinutes(nNew, 0) + 5 : vocabMinutes(nNew, nRev)
+      if (min > 0 && (nNew > 0 || nRev !== 0)) {
+        const title = nNew > 0 ? `B2 어휘 ${nNew}개 학습${nRev ? ` + 복습 ${nRev}개` : nRev == null ? ' + 복습' : ''}` : `B2 어휘 복습${nRev ? ` ${nRev}개` : ''}`
+        tasks.push({
+          id: vocabTaskId(date), date, module: 'both', teil: null, kind: 'vocab', title,
+          steps: ['단어장 › B2 어휘 학습에서 오늘의 단어 시작', '독일어를 보고 뜻을 떠올린 뒤 카드를 뒤집어 확인', '알아요 · 헷갈려요 · 몰라요 고르기. 모르는 단어는 다음 날 다시 나와요', '오늘 단어를 모두 고르면 자동으로 완료돼요'],
+          minutes: min,
+          reason: `문제풀이와 별개로 매일 B2 대비 어휘(${B2_TOTAL}개)를 학습해요. 하루 신규 ${goal}개 기준이며 목표는 단어장이나 계획 수정에서 바꿀 수 있어요.`,
+          strategyIds: ['S03'], officialIds: [], action: { type: 'vocab' },
+        })
+        remaining -= min
+      }
+    }
+
+    if (i === 0 && unknownTeile.length > 0 && startMode === 'mock') {
       phase = 'diagnose'
       label = '실력 확인'
       // 정보가 없는 Teil을 앱 세트로 진단 (예산 안에서)
@@ -525,12 +598,16 @@ export function generatePlan(state: AppState, today: string): Plan | null {
     } else {
       remaining = fillBuild(date, i, tasks, remaining, mods)
     }
+    if (ov && ov.mode !== 'normal') label = ov.mode === 'less' ? `${label} · 줄임` : ov.mode === 'more' ? `${label} · 늘림` : label
     days.push({ date, index: i, phase, label, tasks, minutes: tasks.reduce((s, t) => s + t.minutes, 0) })
   }
 
+  if (N >= 2 && vocabMinutes(goal, 0) + 5 > budget * 0.5) notes.push(`하루 공부 시간(${budget}분)에 비해 신규 어휘 목표(${goal}개)가 커서 문제풀이 시간이 적어요. 계획 수정에서 하루 신규 어휘를 줄일 수 있어요.`)
   if (N < 5) notes.push('남은 기간이 5일 미만이라 새 유형 학습보다 형식 확인·오답 복습·컨디션 관리 위주로 구성했어요.')
-  if (budget < 60) notes.push('하루 학습 시간이 60분 미만이라 하루에 한 영역의 한 Teil씩 순환하도록 구성돼요.')
-  if (unknownTeile.length > 0) notes.push(`정답률 정보가 없는 Teil ${unknownTeile.length}개는 첫날 진단 과업으로 기록해요.`)
+  if (budget < 90 && mods.length === 2) notes.push('하루 공부 시간이 짧아 어휘 학습 뒤 남은 시간에는 Lesen과 Hören을 하루씩 번갈아 연습해요.')
+  else if (budget < 60) notes.push('하루 학습 시간이 60분 미만이라 하루에 한 Teil씩 순환하도록 구성돼요.')
+  if (unknownTeile.length > 0 && startMode === 'mock') notes.push(`정답률 정보가 없는 Teil ${unknownTeile.length}개는 첫날 진단 과업으로 기록해요.`)
+  if (unknownTeile.length > 0 && startMode !== 'mock') notes.push('모의고사 한 회를 먼저 풀지 않아도 돼요. 아직 점수를 모르는 Teil은 매일 연습 과업 안에서 차례로 확인해요.')
   return { daysLeft, days, teile, modules, causeTop: causes.slice(0, 3), notes }
 }
 

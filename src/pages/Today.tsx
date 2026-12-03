@@ -11,6 +11,8 @@ import { RAW_PASS } from '../data/official'
 import { navigate } from '../lib/router'
 import { useState } from 'react'
 import { useNotebook } from '../lib/notebook'
+import { progress, leftovers, recentActivity } from '../lib/progress'
+import { LeftoverPanel, ProgressPanel } from '../components/PlanTools'
 
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -38,7 +40,7 @@ function ScoreCard({ module, raw }: { module: 'lesen' | 'hoeren'; raw: number | 
         <i className="pass" style={{ left: `${(RAW_PASS / 30) * 100}%` }} title="합격선 18문제" />
       </div>
       <div className="s">
-        {raw == null ? '아직 몰라요. 오늘 실력 확인 문제를 풀면 채워져요.' : need === 0 ? <>합격선(18문제)을 넘었어요. <b>여유를 3문제 더</b> 만들어 봐요.</> : <>합격선 18문제까지 <b>{need}문제</b> 더</>}
+        {raw == null ? '아직 몰라요. 이 영역 문제를 풀면 채워져요.' : need === 0 ? <>합격선(18문제)을 넘었어요. <b>여유를 3문제 더</b> 만들어 봐요.</> : <>합격선 18문제까지 <b>{need}문제</b> 더</>}
       </div>
     </div>
   )
@@ -61,6 +63,10 @@ export default function Today() {
   const next = tasks.find((t) => !state.tasks[t.id]?.done)
   const exam = new Date(p.examDate + 'T00:00:00')
   const recent = [...state.attempts].reverse().slice(0, 4)
+  const prog = progress(state, plan)
+  const late = leftovers(state, plan)
+  const last = recentActivity(state)
+  const diagPending = p.startMode === 'diagnosis' && !p.diagnosis
   const matches = EXPERIENCES.map((e) => ({ e, m: matchExperience(e, p) })).sort((a, b) => b.m.relevance - a.m.relevance).slice(0, 3)
 
   return (
@@ -69,7 +75,8 @@ export default function Today() {
         <div>
           <div className="eyebrow">시험까지 {plan.daysLeft}일 · {exam.getMonth() + 1}월 {exam.getDate()}일 ({WEEKDAY[exam.getDay()]})</div>
           <h1>오늘 할 공부</h1>
-          <p>{tasks.length ? `${tasks.length}개, 약 ${todayPlan.minutes}분이에요. 위에서부터 하나씩 하면 돼요.` : plan.notes[0] ?? '오늘은 할 일이 없어요.'}</p>
+          <p>{todayPlan?.phase === 'off' ? '오늘은 쉬는 날로 정했어요. 내일 계획은 공부 계획에서 볼 수 있어요.' : tasks.length ? `${tasks.length}개, 약 ${todayPlan.minutes}분이에요. 위에서부터 하나씩 하면 돼요. 어휘와 문제풀이 중 무엇을 먼저 해도 괜찮아요.` : plan.notes[0] ?? '오늘은 할 일이 없어요.'}</p>
+          {last && <p className="small muted" style={{ marginTop: 4 }}>최근 학습: {last.label} · {last.at.slice(5, 10).replace('-', '/')}</p>}
         </div>
       </header>
 
@@ -77,6 +84,13 @@ export default function Today() {
         <div className="progress-line">
           <span className="num"><b>{doneCount}</b> / {tasks.length} 완료</span>
           <div className="meter thin"><span style={{ width: `${(doneCount / tasks.length) * 100}%` }} /></div>
+        </div>
+      )}
+
+      {diagPending && (
+        <div className="notice spread" style={{ marginBottom: 14 }}>
+          <span>간편 학습 진단을 마치면 결과가 계획의 Teil 비중과 어휘량에 반영돼요. 지금은 기본 계획이에요.</span>
+          <button className="btn sm primary" onClick={() => navigate('/diagnosis')}>{state.diagDraft ? `진단 이어서 하기 (${state.diagDraft.index + 1}번부터)` : '진단 시작'}</button>
         </div>
       )}
 
@@ -108,11 +122,19 @@ export default function Today() {
         <section className="hero done">
           <div>
             <h2>오늘 공부 끝!</h2>
-            <p>수고했어요. 내일 할 공부는 계획에서 미리 볼 수 있어요.</p>
-            <button className="btn" style={{ marginTop: 14 }} onClick={() => navigate('/plan')}>내일 계획 보기</button>
+            <p>수고했어요. 전체 계획의 {prog.pct || (prog.doneMin ? "1% 미만" : 0)}{prog.pct ? "%" : ""}를 마쳤어요. 시간이 남으면 틀린 문제나 헷갈리는 단어를 한 번 더 보세요.</p>
+            <div className="row" style={{ marginTop: 14, gap: 8, justifyContent: 'center' }}>
+              {openWrong > 0 && <button className="btn" onClick={() => navigate('/review')}>오답 {openWrong}개 다시 보기</button>}
+              <button className="btn" onClick={() => navigate('/notebook')}>단어 복습</button>
+              <button className="btn" onClick={() => navigate('/plan')}>내일 계획 보기</button>
+            </div>
           </div>
         </section>
       ) : null}
+
+      {late.length > 0 && <LeftoverPanel tasks={late} compact />}
+
+      <ProgressPanel state={state} view={plan} prog={prog} />
 
       <nav className="quick" aria-label="다른 공부">
         <a href="#/practice">
@@ -121,7 +143,7 @@ export default function Today() {
         </a>
         <a href="#/notebook">
           <b>단어장</b>
-          <span>{words.length ? `저장한 단어 ${words.length}개${toLearn ? ` · 외울 단어 ${toLearn}개` : ''}` : '해설에서 저장한 단어를 외워요'}</span>
+          <span>B2 어휘 학습{words.length ? ` · 나만의 단어 ${words.length}개${toLearn ? `(외울 단어 ${toLearn})` : ''}` : ' · 해설에서 저장한 단어'}</span>
         </a>
         <a href="#/review">
           <b>오답노트</b>

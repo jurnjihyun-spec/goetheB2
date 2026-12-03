@@ -1,6 +1,8 @@
 // 브라우저 LocalStorage 기반 사용자 데이터. 서버로 전송하지 않는다.
 import { useSyncExternalStore } from 'react'
 import { getNotebook, importNotebookJSON } from './notebook'
+import type { PlanTask } from './planner'
+import type { DiagArea } from '../data/diagnosis'
 
 export type ModulesChoice = 'lesen' | 'hoeren' | 'both'
 export type Level = 'A2' | 'B1' | 'B1+' | 'B2' | 'unknown'
@@ -19,8 +21,74 @@ export interface Profile {
   materialsNote: string
   mockExperience: 'none' | 'some' | 'many'
   studyMode: '독학' | '학원·강의' | '혼합'
+  /** Round 4: 시작 방식 (없으면 Round 3 이전 사용자 = 'mock'과 같게 처리) */
+  startMode?: StartMode
+  /** Round 4: 하루 신규 어휘 목표 (기본 30) */
+  vocabGoal?: number
+  /** Round 4: 간편 진단 결과 */
+  diagnosis?: DiagnosisResult | null
   createdAt: string
   updatedAt: string
+}
+
+export type StartMode = 'mock' | 'diagnosis' | 'skip'
+
+export interface DiagnosisResult {
+  date: string
+  modules: ModulesChoice
+  answers: Record<string, number | null>
+  areas: Partial<Record<DiagArea, { correct: number; total: number }>>
+}
+
+/** 진단 도중 저장 (새로고침 복원용) */
+export interface DiagDraft {
+  modules: ModulesChoice
+  index: number
+  answers: Record<string, number | null>
+  startedAt: string
+}
+
+// ── Round 4: B2 어휘 학습 ──
+export type VStatus = 'unknown' | 'confusing' | 'known'
+export interface VWord {
+  s: VStatus
+  first: string // 처음 학습한 날
+  last: string // 마지막 학습한 날
+  due: string // 다음 복습 날짜
+  ivl: number // 복습 간격(일)
+  reps: number
+  lapses: number
+}
+export interface VDay {
+  goal: number
+  newIds: string[]
+  reviewIds: string[]
+  /** 오늘 처음 고른 상태 (같은 날 다시 골라도 바뀌지 않음, 완료 판단·통계용) */
+  rated: Record<string, VStatus>
+  lastAt?: string
+}
+export interface VocabState {
+  words: Record<string, VWord>
+  days: Record<string, VDay>
+}
+
+// ── Round 4: 계획 조정 ──
+export type DayMode = 'normal' | 'less' | 'more' | 'off'
+export interface PlanAdjust {
+  /** 진행률 집계 시작일 (Round 4 이후 처음 계획을 본 날) */
+  start?: string
+  overrides: Record<string, { mode: DayMode; minutes?: number }>
+  /** 다른 날로 옮긴 과업: 대상 날짜 → 과업 id */
+  carry: Record<string, string[]>
+  /** 옮긴 과업의 원본 (id → 과업) */
+  pool: Record<string, PlanTask>
+  /** 계획에서 뺀 과업 id */
+  dropped: string[]
+  /** 계획을 다시 만들 때 남겨 둔 완료 과업 (날짜 → 과업) */
+  pinned: Record<string, PlanTask[]>
+  log: { at: string; lines: string[] }[]
+  /** 계획 변경으로 진행률 기준이 바뀐 경우 안내 */
+  lastChange?: { at: string; before: number; after: number } | null
 }
 
 export interface Attempt {
@@ -71,6 +139,9 @@ export interface AppState {
   survey: SurveyResponse[]
   /** 과업을 시작·완료한 날의 계획 스냅샷 (기록이 바뀌어도 그날 과업이 흔들리지 않도록) */
   snapshots: Record<string, unknown[]>
+  vocab: VocabState
+  adjust: PlanAdjust
+  diagDraft: DiagDraft | null
 }
 
 const KEY = 'b2sprint:v1'
@@ -84,6 +155,9 @@ const EMPTY: AppState = {
   settings: { voiceURI: null, rate: 1, audioSource: 'auto' },
   survey: [],
   snapshots: {},
+  vocab: { words: {}, days: {} },
+  adjust: { overrides: {}, carry: {}, pool: {}, dropped: [], pinned: {}, log: [] },
+  diagDraft: null,
 }
 
 function load(): AppState {
@@ -91,10 +165,23 @@ function load(): AppState {
     const raw = localStorage.getItem(KEY)
     if (!raw) return structuredClone(EMPTY)
     const parsed = JSON.parse(raw)
-    return { ...structuredClone(EMPTY), ...parsed, settings: { ...EMPTY.settings, ...(parsed.settings ?? {}) } }
+    return migrate(parsed)
   } catch {
     return structuredClone(EMPTY)
   }
+}
+
+/** 이전 버전 저장 데이터에 Round 4 필드를 채운다 (기존 기록은 그대로 둠) */
+function migrate(parsed: Partial<AppState>): AppState {
+  const base = structuredClone(EMPTY)
+  return {
+    ...base,
+    ...parsed,
+    settings: { ...base.settings, ...(parsed.settings ?? {}) },
+    vocab: { ...base.vocab, ...(parsed.vocab ?? {}) },
+    adjust: { ...base.adjust, ...(parsed.adjust ?? {}) },
+    diagDraft: parsed.diagDraft ?? null,
+  } as AppState
 }
 
 let state: AppState = typeof localStorage !== 'undefined' ? load() : structuredClone(EMPTY)
@@ -139,7 +226,19 @@ export function useAppState(): AppState {
 
 // ── actions ──
 export function saveProfile(p: Profile) {
-  setState((s) => ({ ...s, profile: { ...p, updatedAt: new Date().toISOString() } }))
+  setState((s) => refreshDayIn({ ...s, profile: { ...p, updatedAt: new Date().toISOString() } }, todayISO()))
+}
+
+/** 그날 계획을 최신 설정으로 다시 만들되, 이미 완료한 과업은 남겨 둔다 */
+export function refreshDayIn(s: AppState, date: string): AppState {
+  const snap = s.snapshots[date] as PlanTask[] | undefined
+  if (!snap) return s
+  const done = snap.filter((t) => s.tasks[t.id]?.done)
+  const snapshots = { ...s.snapshots }
+  delete snapshots[date]
+  const prev = s.adjust.pinned[date] ?? []
+  const pinned = [...prev, ...done.filter((t) => !prev.some((x) => x.id === t.id))]
+  return { ...s, snapshots, adjust: { ...s.adjust, pinned: { ...s.adjust.pinned, [date]: pinned } } }
 }
 
 export function addAttempt(a: Attempt) {
@@ -192,7 +291,7 @@ export function importBackup(json: string): { ok: true } | { ok: false; error: s
     const parsed = JSON.parse(json)
     const s = parsed?.state
     if (!s || s.version !== 1 || !Array.isArray(s.attempts)) return { ok: false, error: 'machbar 백업 파일 형식이 아닙니다.' }
-    setState(() => ({ ...structuredClone(EMPTY), ...s }))
+    setState(() => migrate(s))
     if (parsed.notebook) importNotebookJSON(JSON.stringify({ notebook: parsed.notebook }))
     return { ok: true }
   } catch {
@@ -229,9 +328,5 @@ export function saveSnapshot(date: string, tasks: unknown[]) {
 }
 
 export function clearSnapshot(date: string) {
-  setState((s) => {
-    const snapshots = { ...s.snapshots }
-    delete snapshots[date]
-    return { ...s, snapshots }
-  })
+  setState((s) => refreshDayIn(s, date))
 }

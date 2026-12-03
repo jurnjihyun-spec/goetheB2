@@ -185,7 +185,7 @@ function VocabSaver({ keyVocab, ctx, fromWrong }: { keyVocab: string[]; ctx: { s
             </button>
           )}
           {unsaved.length > 1 && <button className="btn xs ghost" onClick={() => save(unsaved)}>모두 저장 ({unsaved.length})</button>}
-          {(justSaved > 0 || unsaved.length < keyVocab.length) && <a className="btn xs ghost" href="#/notebook">단어장으로 가기 →</a>}
+          {(justSaved > 0 || unsaved.length < keyVocab.length) && <a className="btn xs ghost" href="#/notebook?tab=mine">단어장으로 가기 →</a>}
         </div>
         {justSaved > 0 && <div className="xs" style={{ color: 'var(--green-text)', marginTop: 4 }}>{justSaved}개를 단어장에 저장했어요. 이미 있는 단어는 다시 저장되지 않아요.</div>}
       </div>
@@ -201,8 +201,8 @@ export function BulkSaveWrong({ sets, answers }: { sets: PracticeSet[]; answers:
   const list = wrong.flatMap(({ s, i }) => i.detail!.keyVocab.map((v) => ({ lemma: v, ctx: { setId: s.id, teil: s.teil, module: s.module, itemId: i.id, sentence: i.evidence.map((e) => e.quote).join(' … '), ko: i.detail!.evidenceKo }, fromWrong: true })))
   const fresh = [...new Set(list.map((x) => x.lemma))].filter((l) => !nb.words[l])
   if (!wrong.length) return null
-  if (done != null) return <div className="notice bulk" style={{ marginTop: 10 }}>틀린 문항 {wrong.length}개의 단어 {done}개를 단어장에 저장했어요. <a className="btn xs primary" style={{ marginLeft: 8 }} href="#/notebook">단어장으로 가기 →</a></div>
-  if (!fresh.length) return <div className="small muted" style={{ marginTop: 10 }}>틀린 문항의 핵심 어휘는 이미 모두 단어장에 있습니다. <a className="link" href="#/notebook">단어장 보기</a></div>
+  if (done != null) return <div className="notice bulk" style={{ marginTop: 10 }}>틀린 문항 {wrong.length}개의 단어 {done}개를 단어장에 저장했어요. <a className="btn xs primary" style={{ marginLeft: 8 }} href="#/notebook?tab=mine">단어장으로 가기 →</a></div>
+  if (!fresh.length) return <div className="small muted" style={{ marginTop: 10 }}>틀린 문항의 핵심 어휘는 이미 모두 단어장에 있습니다. <a className="link" href="#/notebook?tab=mine">단어장 보기</a></div>
   return (
     <div className="notice bulk" style={{ marginTop: 10 }}>
       <div>틀린 문항 <b>{wrong.length}개</b>의 핵심 어휘 <b>{fresh.length}개</b>를 단어장에 저장할까요? 근거 문장도 함께 저장됩니다.</div>

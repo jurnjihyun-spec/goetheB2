@@ -19,6 +19,7 @@ export function startTask(task: PlanTask, dayTasks: PlanTask[]) {
   else if (a.type === 'mock') navigate(`/practice/mock/${a.mockId}?task=${encodeURIComponent(task.id)}`)
   else if (a.type === 'review') navigate('/review')
   else if (a.type === 'external') window.open(a.url, '_blank', 'noopener')
+  else if (a.type === 'vocab') navigate('/notebook?start=1')
 }
 
 export function startLabel(task: PlanTask): string | null {
@@ -27,11 +28,12 @@ export function startLabel(task: PlanTask): string | null {
   if (a.type === 'mock') return '모의고사 시작'
   if (a.type === 'review') return '오답노트 열기'
   if (a.type === 'external') return '자료 열기 ↗'
+  if (a.type === 'vocab') return '단어 학습'
   return null
 }
 
 export function moduleLabel(t: PlanTask): string {
-  const m = t.module === 'both' ? 'Lesen·Hören' : t.module === 'lesen' ? 'Lesen' : 'Hören'
+  const m = t.kind === 'vocab' ? 'B2 어휘' : t.module === 'both' ? 'Lesen·Hören' : t.module === 'lesen' ? 'Lesen' : 'Hören'
   return t.teil ? `${m} Teil ${t.teil}` : m
 }
 
@@ -67,7 +69,9 @@ export function TaskCard({ task, dayTasks, isNext = false }: { task: PlanTask; d
   const [open, setOpen] = useState(false)
   const [openLog, setOpenLog] = useState(false)
 
+  const auto = task.action.type === 'vocab'
   const toggle = () => {
+    if (auto) return
     saveSnapshot(task.date, dayTasks)
     setTask(task.id, { title: task.title, done: !done, doneAt: !done ? new Date().toISOString() : undefined, minutes: log?.minutes ?? task.minutes })
     if (!done) setOpenLog(true)
@@ -76,7 +80,7 @@ export function TaskCard({ task, dayTasks, isNext = false }: { task: PlanTask; d
 
   return (
     <div className={`task${done ? ' done' : ''}${isNext && !done ? ' next' : ''}`} data-task-id={task.id}>
-      <button className={`check${done ? ' on' : ''}`} onClick={toggle} aria-label={done ? '완료 취소' : '완료로 표시'} aria-pressed={done}>
+      <button className={`check${done ? ' on' : ''}${auto ? ' auto' : ''}`} onClick={toggle} aria-label={auto ? '오늘의 단어를 모두 학습하면 자동으로 완료돼요' : done ? '완료 취소' : '완료로 표시'} title={auto ? '오늘의 단어를 모두 학습하면 자동으로 완료돼요' : undefined} aria-pressed={done}>
         {done && <CheckIcon />}
       </button>
       <div>
@@ -116,6 +120,7 @@ export function TaskCard({ task, dayTasks, isNext = false }: { task: PlanTask; d
 }
 
 function groupKey(t: PlanTask): string {
+  if (t.action.type === 'vocab') return 'B2 어휘'
   if (t.id.includes(':diag:')) return '실력 확인'
   if (t.kind === 'mock' || t.id.endsWith(':mockreview')) return '모의고사'
   if (t.kind === 'review') return '오답 복습'

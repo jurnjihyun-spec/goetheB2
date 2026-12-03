@@ -2,7 +2,9 @@
 // 첫 화면: 단어 학습 시작(핵심) → 모름·헷갈림만 복습, 유사 어휘 비교(보조) → 내 단어 목록
 // 학습: 독일어 → (클릭/Space) 뜻 확인 → 모름·헷갈림·알고 있음 → 다음 단어 → 끝나면 모름·헷갈림 다시
 // 이 브라우저(LocalStorage)에만 저장된다. 다른 기기와 자동 동기화되지 않는다.
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useRoute } from '../lib/router'
+import VocabB2 from './VocabB2'
 import { useNotebook, setWordStatus, removeWord, saveWord, savePara, setParaStatus, wordInfo, exportNotebookJSON, exportNotebookCSV, importNotebookJSON, getNotebook, type WordStatus, type NoteWord } from '../lib/notebook'
 import { lookup, CONFUSABLE_SETS } from '../data/lexicon'
 import { ALL_SETS } from '../data/practice'
@@ -44,7 +46,31 @@ function compareGroups() {
 
 const shuffle = <T,>(a: T[]) => { const d = [...a]; for (let k = d.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [d[k], d[j]] = [d[j], d[k]] } return d }
 
+/** 단어장 (Round 4): B2 어휘 학습 | 나만의 단어장 */
 export default function Notebook() {
+  useRoute()
+  const nb = useNotebook()
+  const q = new URLSearchParams(window.location.hash.split('?')[1] ?? '')
+  const tab = q.get('tab') === 'mine' ? 'mine' : 'b2'
+  const [focused, setFocused] = useState(false)
+  const onFocus = useCallback((f: boolean) => setFocused(f), [])
+  return (
+    <div className="nb">
+      {!focused && (
+        <header className="nb-head">
+          <h1>단어장</h1>
+          <div className="nb-tabs" role="tablist" aria-label="단어장 종류">
+            <a role="tab" aria-selected={tab === 'b2'} className={tab === 'b2' ? 'on' : ''} href="#/notebook">B2 어휘 학습<span>문제 풀기 전에도 매일</span></a>
+            <a role="tab" aria-selected={tab === 'mine'} className={tab === 'mine' ? 'on' : ''} href="#/notebook?tab=mine">나만의 단어장 <b className="num">{Object.keys(nb.words).length}</b><span>해설에서 저장한 단어</span></a>
+          </div>
+        </header>
+      )}
+      {tab === 'b2' ? <VocabB2 onFocus={onFocus} /> : <MyNotebook onFocus={onFocus} />}
+    </div>
+  )
+}
+
+function MyNotebook({ onFocus }: { onFocus: (f: boolean) => void }) {
   const nb = useNotebook()
   const [view, setView] = useState<View>({ v: 'home' })
   const words = Object.values(nb.words).sort((a, b) => b.updatedAt.localeCompare(a.updatedAt))
@@ -61,13 +87,13 @@ export default function Notebook() {
   const toLearn = words.filter((w) => w.status !== 'known')
   const startMain = () => study('단어 학습', toLearn.length ? toLearn : words, 'main')
 
+  useEffect(() => { onFocus(view.v === 'study') }, [view.v, onFocus])
   if (view.v === 'study') return <Study key={view.title + view.deck.length} title={view.title} deck={view.deck} onExit={() => setView({ v: 'home' })} onRestart={(t, d) => setView({ v: 'study', title: t, deck: d })} />
   if (view.v === 'compare') return <Compare onBack={() => setView({ v: 'home' })} onStudy={(t, d) => { setView({ v: 'study', title: t, deck: d }); logEvent('flashcard_start', { value: t, detail: String(d.length) }) }} />
 
   return (
-    <div className="nb">
+    <div>
       <header className="nb-head">
-        <h1>나만의 단어장</h1>
         <div className="nb-stats">
           <span>저장한 단어 <b className="num">{words.length}</b></span>
           <span>아직 모름 <b className="num">{count('unknown')}</b></span>

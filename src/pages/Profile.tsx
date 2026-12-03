@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react'
-import { useAppState, saveProfile, todayISO, addDays, resetAll, exportBackup, importBackup, type Profile, type Level } from '../lib/storage'
+import { useAppState, saveProfile, todayISO, addDays, resetAll, exportBackup, importBackup, type Profile, type Level, type StartMode } from '../lib/storage'
+import { itemsFor, estimateMinutes, AREA_INFO } from '../data/diagnosis'
 import { TEILE } from '../data/official'
 import { navigate } from '../lib/router'
 
@@ -52,14 +53,19 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
     return vals.every((v) => v != null) ? vals.reduce((s, v) => s + (v as number), 0) : null
   }
   const invalid = !p.examDate || p.examDate <= todayISO()
+  // Round 4: 처음 시작하는 방식 (A 모의고사 점수 / B 간편 진단 / C 바로 시작)
+  const [mode, setMode] = useState<StartMode | null>(onboarding ? null : p.startMode ?? 'mock')
+  const showScores = !onboarding || mode === 'mock'
+  const diagItems = itemsFor(p.modules)
 
-  const submit = () => {
+  const submit = (m: StartMode | null = mode) => {
     if (invalid) return
     // Teil별 정답을 모두 입력했다면 영역 점수를 합계로 채움
     const ls = p.lesenScore ?? teilSum('lesen')
     const hs = p.hoerenScore ?? teilSum('hoeren')
-    saveProfile({ ...p, lesenScore: ls, hoerenScore: hs })
-    navigate('/')
+    const startMode = m ?? p.startMode ?? 'mock'
+    saveProfile({ ...p, lesenScore: ls, hoerenScore: hs, startMode, mockExperience: onboarding ? (startMode === 'mock' ? 'some' : 'none') : p.mockExperience })
+    navigate(onboarding && startMode === 'diagnosis' ? '/diagnosis' : '/')
   }
 
   return (
@@ -68,8 +74,9 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
         <div>
           <h1>{onboarding ? '시험 정보를 알려 주세요' : '내 정보'}</h1>
           <p>
-            시험일·응시 영역·현재 점수를 알려 주면 시험 전날까지 날짜별 학습 과업을 만듭니다. 모르는 항목은 비워 두세요. 첫날 진단 과업으로 기록합니다.
-            입력값은 이 브라우저에만 저장됩니다.
+            {onboarding
+              ? '시험일·응시 영역·하루 공부 시간을 알려 주고 시작 방식을 고르면, 시험 전날까지 날짜별 학습 과업을 만들어요. 입력값은 이 브라우저에만 저장돼요.'
+              : '시험일·응시 영역·현재 점수를 바꾸면 계획이 다시 계산돼요. 이미 완료한 과업, 오답노트, 단어장 기록은 그대로 남아요. 입력값은 이 브라우저에만 저장됩니다.'}
           </p>
         </div>
       </header>
@@ -92,7 +99,7 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
               ))}
             </div>
           </div>
-          <label className="field">
+          {!onboarding && <label className="field">
             <span>현재 독일어 수준 (체감)</span>
             <select value={p.level} onChange={(e) => up({ level: e.target.value as Level })}>
               <option value="A2">A2</option>
@@ -101,13 +108,13 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
               <option value="B2">B2</option>
               <option value="unknown">잘 모르겠음</option>
             </select>
-          </label>
+          </label>}
           <label className="field">
             <span>하루 공부 가능 시간 (분)</span>
             <input type="number" min={30} max={600} step={10} value={p.dailyMinutes} onChange={(e) => up({ dailyMinutes: Math.max(30, Number(e.target.value) || 30) })} />
             <div className="field-hint">예: 2시간 30분 → 150</div>
           </label>
-          <div>
+          {!onboarding && <><div>
             <span className="field-label">학습 방식</span>
             <div className="seg">
               {(['독학', '학원·강의', '혼합'] as const).map((m) => (
@@ -122,12 +129,34 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
                 <button key={k} className={p.mockExperience === k ? 'on' : ''} onClick={() => up({ mockExperience: k })}>{l}</button>
               ))}
             </div>
-          </div>
+          </div></>}
         </div>
       </div>
 
+      {onboarding && (
+        <div className="onb-step">
+          <div className="n">2. 어떻게 시작할까요?</div>
+          <div className="start-modes" role="radiogroup" aria-label="시작 방식">
+            {([
+              ['mock', '모의고사를 본 적이 있어요', '최근 모의고사 점수와 어려운 Teil을 입력하면 그대로 계획에 반영해요.'],
+              ['diagnosis', '아직 모의고사를 본 적이 없어요', `간편 학습 진단 ${diagItems.length}문항(약 ${estimateMinutes(diagItems)}분)으로 먼저 공부할 영역을 찾아요. 모의고사 한 회를 통째로 풀 필요가 없어요.`],
+              ['skip', '일단 공부를 시작하고 싶어요', '진단 없이 시험일·영역·공부 시간으로 기본 계획을 만들어요. 진단은 나중에 공부 계획에서 할 수 있어요.'],
+            ] as const).map(([k, t, d], i) => (
+              <button key={k} role="radio" aria-checked={mode === k} className={`start-mode${mode === k ? ' on' : ''}`} onClick={() => setMode(k)}>
+                <span className="k">{'ABC'[i]}</span>
+                <span><b>{t}</b><span className="d">{d}</span></span>
+              </button>
+            ))}
+          </div>
+          {mode === 'diagnosis' && (
+            <p className="small muted" style={{ marginTop: 10 }}>진단 구성: {[...new Set(diagItems.map((x) => AREA_INFO[x.area].label))].join(' · ')}. 응시 영역에 없는 문항은 나오지 않아요.</p>
+          )}
+        </div>
+      )}
+
+      {showScores && <>
       <div className="onb-step">
-        <div className="n">2. 최근 모의고사 점수</div>
+        <div className="n">{onboarding ? '3' : '2'}. 최근 모의고사 점수</div>
         <div className="stack-sm">
           <div>
             <h3>최근 모의고사 성적</h3>
@@ -170,7 +199,7 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
       </div>
 
       <div className="onb-step">
-        <div className="n">3. 어려운 부분과 가진 자료</div>
+        <div className="n">{onboarding ? '4' : '3'}. 어려운 부분과 가진 자료</div>
         <div className="stack-sm">
           <h3>가장 어렵다고 느끼는 부분</h3>
           <div className="chips">
@@ -195,10 +224,21 @@ export default function ProfilePage({ onboarding = false }: { onboarding?: boole
         </div>
       </div>
 
+      </>}
+
+      {!onboarding && (
+        <div className="onb-step">
+          <div className="n">간편 학습 진단</div>
+          <p className="small" style={{ margin: 0 }}>
+            {p.diagnosis ? <>마지막 진단: {p.diagnosis.date}. 결과가 Teil별 시간 비중에 반영되고 있어요. <a className="link" href="#/diagnosis">결과 보기 · 다시 하기</a></> : <>아직 하지 않았어요. 모의고사 없이 {diagItems.length}문항으로 먼저 공부할 영역을 찾을 수 있어요. <a className="link" href="#/diagnosis">간편 진단 하기</a></>}
+          </p>
+        </div>
+      )}
+
       <div className="onb-step">
-        <div className="n">4. 완료</div>
+        {!onboarding && <div className="n">완료</div>}
         <div className="row">
-          <button className="btn primary" disabled={invalid} onClick={submit}>{onboarding ? '학습 계획 만들기 →' : '저장하고 계획 다시 계산'}</button>
+          <button className="btn primary big" disabled={invalid || (onboarding && !mode)} onClick={() => submit()}>{!onboarding ? '저장하고 계획 다시 계산' : mode === 'diagnosis' ? '간편 진단 시작 →' : mode === 'mock' ? '학습 계획 만들기 →' : mode === 'skip' ? '기본 계획으로 시작 →' : '시작 방식을 골라 주세요'}</button>
           {!onboarding && <button className="btn ghost" onClick={() => navigate('/')}>취소</button>}
         </div>
       </div>

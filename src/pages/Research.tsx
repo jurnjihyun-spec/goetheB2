@@ -97,7 +97,7 @@ export default function Research() {
             ))}
           </div>
           <div className="row" style={{ marginTop: 12, gap: 6 }}>
-            <a className="btn sm" href="#/notebook" onClick={() => logEvent('note', { detail: 'open-notebook' })}>단어장·플래시카드 열기</a>
+            <a className="btn sm" href="#/notebook?tab=mine" onClick={() => logEvent('note', { detail: 'open-notebook' })}>단어장·플래시카드 열기</a>
           </div>
           <div className="row" style={{ marginTop: 12, gap: 6 }}>
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="진행자 메모 (관찰 사항, 시간 기록용)" style={{ flex: 1 }} />
