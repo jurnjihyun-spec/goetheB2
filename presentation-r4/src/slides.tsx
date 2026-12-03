@@ -116,12 +116,12 @@ function Discovery({ ctx }: { ctx: Ctx }) {
       </div>
       <div style={{ position: 'absolute', top: 64, left: 0, right: 0, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 72 }}>
         <div>
-          <div className="t25 b" style={{ paddingBottom: 8 }}>User A · 김○아</div>
+          <div className="t25 b" style={{ paddingBottom: 8 }}>User A · 김00</div>
           <Voice q={<>아직 모의고사를 본 적이 없어서 <span className="mark">제 수준에 맞는 공부 계획을 세우기가 어려워요.</span> 그렇다고 모의고사 한 회를 통째로 풀기에는 부담스러워요.</>} pain="현재 수준 파악의 어려움 · 전체 모의고사 응시 부담" />
           <Voice q={<>문제를 보니까 모르는 단어가 생각보다 많아요. <span className="mark">따로 단어 공부를 할 필요가 있을 것 같아요.</span></>} pain="별도의 어휘 학습 필요" />
         </div>
         <div>
-          <div className="t25 b" style={{ paddingBottom: 8 }}>User B · 박○희</div>
+          <div className="t25 b" style={{ paddingBottom: 8 }}>User B · 박00</div>
           <Voice q={<>그때그때 <span className="mark">제 상황에 맞게 공부량이나 일정을 조정하기는</span> 어려울 것 같아요.</>} pain="계획 조정의 어려움" />
           <Voice q={<>시험일까지 해야 할 전체 공부 중에서 <span className="mark">제가 어느 정도까지 해낸 건지</span>는 잘 모르겠어요.</>} pain="전체 학습 진행도 파악의 어려움" />
           <Voice q={<>모의고사 지문에 나오는 단어 위주로 공부하다 보면, <span className="mark">시험에 필요한 어휘를 충분히 공부할 수 있을지</span> 걱정돼요.</>} pain="지문 중심 어휘 학습 범위에 대한 불안" />
