@@ -3,12 +3,12 @@ import { usePlan } from '../lib/usePlan'
 import { useAppState, clearSnapshot, todayISO, addDays, type DayMode, type ModulesChoice } from '../lib/storage'
 import { TaskList } from '../components/TaskCard'
 import { useShowEvidence } from '../lib/ab'
-import { TRAINABILITY, TARGET_RAW, type DayPlan } from '../lib/planner'
+import { TRAINABILITY, TARGET_RAW, baseMinutes, capFor, type DayPlan } from '../lib/planner'
 import { navigate } from '../lib/router'
 import { RefButton } from '../components/Evidence'
 import { leftovers, progress } from '../lib/progress'
 import { apply, previewAdjust, fmtDate, type AdjustPatch } from '../lib/adjust'
-import { LeftoverPanel, PreviewBox, hm } from '../components/PlanTools'
+import { LeftoverPanel, RecoPanel, PreviewBox, hm } from '../components/PlanTools'
 import { TEILE } from '../data/official'
 import { goalOf } from '../lib/vocab'
 import { AREA_INFO } from '../data/diagnosis'
@@ -22,7 +22,7 @@ export default function PlanPage() {
   const showEvidence = useShowEvidence()
   const today = todayISO()
   const [selDate, setSelDate] = useState(today)
-  const [editing, setEditing] = useState<null | { tab: 'day' | 'base'; date?: string }>(null)
+  const [editing, setEditing] = useState<null | { tab: 'day' | 'base'; date?: string; preset?: DayMode | 'minutes'; n?: number }>(null)
   const [openWeeks, setOpenWeeks] = useState<Record<string, boolean>>({})
   const allDays = useMemo(() => (plan ? [...plan.past, ...plan.days] : []), [plan])
   if (!plan || !state.profile) return null
@@ -45,7 +45,7 @@ export default function PlanPage() {
           <h1>공부 계획</h1>
           <p className="role-line">시험까지 무엇을 어떤 순서로 공부할지 날짜별로 정리한 곳이에요. 과업의 <b>시작</b> 버튼을 누르면 그 문제가 바로 열려요.</p>
           <p className="small muted">
-            시험까지 {plan.days.length}일 · 학습일 {prog.studyDaysLeft}일 · 남은 계획 약 {hm(prog.totalMin - prog.doneMin)} · 모의고사 {mocks}번 · 하루 {p.dailyMinutes}분 · 신규 어휘 하루 {goalOf(state)}개.
+            시험까지 {plan.days.length}일 · 학습일 {prog.studyDaysLeft}일 · 남은 계획 약 {hm(prog.totalMin - prog.doneMin)} · 모의고사 {mocks}번 · {p.weekendMinutes == null ? `하루 ${p.dailyMinutes}분` : `평일 ${p.dailyMinutes}분 · 주말 ${p.weekendMinutes ? `${p.weekendMinutes}분` : '쉼'}`} · 신규 어휘 하루 {goalOf(state)}개.
             지금까지 전체 계획의 <b>{prog.pct}%</b>를 마쳤어요.
           </p>
         </div>
@@ -55,10 +55,11 @@ export default function PlanPage() {
         </div>
       </header>
 
-      {editing && <AdjustPanel tab={editing.tab} date={editing.date ?? today} days={plan.days} onTab={(t) => setEditing({ ...editing, tab: t })} onDate={(d) => setEditing({ ...editing, date: d })} onClose={() => setEditing(null)} />}
+      {editing && <AdjustPanel key={editing.n ?? 0} preset={editing.preset} tab={editing.tab} date={editing.date ?? today} days={plan.days} onTab={(t) => setEditing({ ...editing, tab: t })} onDate={(d) => setEditing({ ...editing, date: d })} onClose={() => setEditing(null)} />}
 
       {plan.notes.length > 0 && <div className="notice" style={{ marginBottom: 16 }}>{plan.notes.map((n) => <div key={n}>{n}</div>)}</div>}
-      {late.length > 0 && <LeftoverPanel tasks={late} />}
+      <LeftoverPanel tasks={late} />
+      <RecoPanel />
 
       <section className="roadmap" aria-label="시험일까지 로드맵">
         <div className="section-head"><h2 className="section">시험일까지 로드맵</h2><span className="meta">주 단위 · 날짜를 누르면 그날 할 일</span></div>
@@ -102,8 +103,17 @@ export default function PlanPage() {
             <>
               <div className="section-head">
                 <h2 className="section">{day.date === today ? '오늘' : fmtDate(day.date)} · {day.phase === 'off' ? '쉬는 날' : day.label}</h2>
-                <span className="meta num">약 {day.minutes}분{day.date >= today && <> · <button className="btn ghost sm" onClick={() => setEditing({ tab: 'day', date: day.date })}>이 날 조정</button></>}</span>
+                <span className="meta num">{day.phase === 'off' ? '과업 없음 · 미완료로 세지 않아요' : `약 ${day.minutes}분`}</span>
               </div>
+              {day.date >= today && (
+                <div className="day-quick" role="group" aria-label="이 날 조정">
+                  <span className="xs muted">이 날 공부 가능 시간 {capFor(state, day.date)}분</span>
+                  {day.phase === 'off'
+                    ? <button className="btn sm primary" onClick={() => setEditing({ tab: 'day', date: day.date, preset: 'normal', n: Date.now() })}>쉬는 날 해제</button>
+                    : <button className="btn sm" onClick={() => setEditing({ tab: 'day', date: day.date, preset: 'off', n: Date.now() })}>쉬는 날로 지정</button>}
+                  <button className="btn sm" onClick={() => setEditing({ tab: 'day', date: day.date, preset: 'minutes', n: Date.now() })}>공부 시간 바꾸기</button>
+                </div>
+              )}
               {day.tasks.length ? <TaskList tasks={day.tasks} /> : <div className="empty">{day.phase === 'off' ? '쉬는 날이에요. 계획 수정에서 다시 공부하는 날로 바꿀 수 있어요.' : '할 일이 없어요.'}</div>}
               {day.date === today && state.snapshots[day.date] && (
                 <button className="btn ghost sm" style={{ marginTop: 8 }} onClick={() => clearSnapshot(day.date)}>최신 기록으로 오늘 계획 다시 만들기 (완료한 과업은 유지)</button>
@@ -181,18 +191,20 @@ const MODES: { k: DayMode; label: string; d: string }[] = [
   { k: 'off', label: '쉬는 날', d: '과업 없음' },
 ]
 
-function AdjustPanel({ tab, date, days, onTab, onDate, onClose }: { tab: 'day' | 'base'; date: string; days: DayPlan[]; onTab: (t: 'day' | 'base') => void; onDate: (d: string) => void; onClose: () => void }) {
+function AdjustPanel({ preset, tab, date, days, onTab, onDate, onClose }: { preset?: DayMode | 'minutes'; tab: 'day' | 'base'; date: string; days: DayPlan[]; onTab: (t: 'day' | 'base') => void; onDate: (d: string) => void; onClose: () => void }) {
   const state = useAppState()
   const p = state.profile!
   const cur = state.adjust.overrides[date]
-  const [mode, setMode] = useState<DayMode>(cur?.mode ?? 'normal')
-  const [mins, setMins] = useState<string>(cur?.minutes != null ? String(cur.minutes) : '')
-  const [base, setBase] = useState({ examDate: p.examDate, dailyMinutes: p.dailyMinutes, modules: p.modules as ModulesChoice, vocabGoal: goalOf(state), hardest: p.hardest })
-  const [patch, setPatch] = useState<AdjustPatch | null>(null)
+  const isOff = (d: string) => capFor(state, d) <= 0
+  const [mode, setMode] = useState<DayMode>(preset && preset !== 'minutes' ? preset : isOff(date) ? 'off' : cur?.mode ?? 'normal')
+  const [mins, setMins] = useState<string>(preset === 'minutes' ? String(capFor(state, date)) : cur?.minutes != null ? String(cur.minutes) : '')
+  const [base, setBase] = useState({ examDate: p.examDate, dailyMinutes: p.dailyMinutes, weekendMinutes: p.weekendMinutes ?? null, modules: p.modules as ModulesChoice, vocabGoal: goalOf(state), hardest: p.hardest })
+  const [patch, setPatch] = useState<AdjustPatch | null>(preset === 'off' || preset === 'normal' ? { overrides: { [date]: { mode: preset } } } : null)
+  const bm = baseMinutes(p, date) || p.dailyMinutes
   const today = todayISO()
   const upcoming = days.filter((d) => d.date >= today).slice(0, 14)
   const preview = patch ? previewAdjust(state, patch) : null
-  const pickDate = (d: string) => { onDate(d); const o = state.adjust.overrides[d]; setMode(o?.mode ?? 'normal'); setMins(o?.minutes != null ? String(o.minutes) : ''); setPatch(null) }
+  const pickDate = (d: string) => { onDate(d); const o = state.adjust.overrides[d]; setMode(isOff(d) ? 'off' : o?.mode ?? 'normal'); setMins(o?.minutes != null ? String(o.minutes) : ''); setPatch(null) }
 
   return (
     <section className="panel adjust" aria-label="계획 수정">
@@ -212,7 +224,7 @@ function AdjustPanel({ tab, date, days, onTab, onDate, onClose }: { tab: 'day' |
             <div className="chips">
               {upcoming.map((d) => (
                 <button key={d.date} className={`chip${d.date === date ? ' on' : ''}`} onClick={() => pickDate(d.date)}>
-                  {d.date === today ? '오늘' : fmtDate(d.date)}{state.adjust.overrides[d.date] ? ' •' : ''}
+                  {d.date === today ? '오늘' : fmtDate(d.date)}{d.phase === 'off' ? ' · 쉼' : state.adjust.overrides[d.date] ? ' •' : ''}
                 </button>
               ))}
               <input type="date" min={today} max={addDays(p.examDate, -1)} value={date} onChange={(e) => e.target.value && pickDate(e.target.value)} style={{ width: 160, padding: '5px 8px' }} aria-label="다른 날짜" />
@@ -223,14 +235,14 @@ function AdjustPanel({ tab, date, days, onTab, onDate, onClose }: { tab: 'day' |
             <div className="start-modes compact" role="radiogroup">
               {MODES.map((m) => (
                 <button key={m.k} role="radio" aria-checked={mode === m.k} className={`start-mode${mode === m.k ? ' on' : ''}`} onClick={() => { setMode(m.k); setMins(''); setPatch(null) }}>
-                  <span><b>{m.label}</b><span className="d">{m.k === 'normal' ? `${p.dailyMinutes}분` : m.k === 'less' ? `${Math.round(p.dailyMinutes * 0.5)}분` : m.k === 'more' ? `${Math.round(p.dailyMinutes * 1.5)}분` : m.d}</span></span>
+                  <span><b>{m.k === 'normal' && isOff(date) ? '평소대로 (쉬는 날 해제)' : m.label}</b><span className="d">{m.k === 'normal' ? `${bm}분` : m.k === 'less' ? `${Math.round(bm * 0.5)}분` : m.k === 'more' ? `${Math.round(bm * 1.5)}분` : m.d}</span></span>
                 </button>
               ))}
             </div>
             {mode !== 'off' && (
               <label className="field" style={{ maxWidth: 260, marginTop: 8 }}>
                 <span className="xs muted">또는 이 날 공부 가능 시간 직접 입력 (분)</span>
-                <input type="number" min={0} max={600} step={10} value={mins} placeholder="예: 40" onChange={(e) => { setMins(e.target.value); setPatch(null) }} />
+                <input type="number" autoFocus={preset === 'minutes'} min={0} max={600} step={10} value={mins} placeholder="예: 40" onChange={(e) => { setMins(e.target.value); setPatch(null) }} />
               </label>
             )}
           </div>
@@ -240,7 +252,16 @@ function AdjustPanel({ tab, date, days, onTab, onDate, onClose }: { tab: 'day' |
         <div className="stack-sm">
           <div className="form-grid">
             <label className="field"><span>시험일</span><input type="date" min={addDays(today, 1)} value={base.examDate} onChange={(e) => { setBase({ ...base, examDate: e.target.value }); setPatch(null) }} /></label>
-            <label className="field"><span>하루 공부 가능 시간 (분)</span><input type="number" min={30} max={600} step={10} value={base.dailyMinutes} onChange={(e) => { setBase({ ...base, dailyMinutes: Math.max(30, Number(e.target.value) || 30) }); setPatch(null) }} /></label>
+            <label className="field"><span>{base.weekendMinutes == null ? '하루' : '평일'} 공부 가능 시간 (분)</span><input type="number" min={30} max={600} step={10} value={base.dailyMinutes} onChange={(e) => { setBase({ ...base, dailyMinutes: Math.max(30, Number(e.target.value) || 30) }); setPatch(null) }} /></label>
+            <div>
+              <span className="field-label">주말(토·일) 공부 시간</span>
+              <div className="seg">
+                <button className={base.weekendMinutes == null ? 'on' : ''} onClick={() => { setBase({ ...base, weekendMinutes: null }); setPatch(null) }}>평일과 같음</button>
+                <button className={base.weekendMinutes ? 'on' : ''} onClick={() => { setBase({ ...base, weekendMinutes: base.weekendMinutes || base.dailyMinutes }); setPatch(null) }}>주말 시간 따로</button>
+                <button className={base.weekendMinutes === 0 ? 'on' : ''} onClick={() => { setBase({ ...base, weekendMinutes: 0 }); setPatch(null) }}>주말 쉬기</button>
+              </div>
+              {!!base.weekendMinutes && <input type="number" min={30} max={600} step={10} value={base.weekendMinutes} onChange={(e) => { setBase({ ...base, weekendMinutes: Math.max(30, Number(e.target.value) || 30) }); setPatch(null) }} style={{ width: 90, marginLeft: 8, padding: '5px 8px' }} aria-label="주말 공부 시간 (분)" />}
+            </div>
             <div>
               <span className="field-label">응시 영역</span>
               <div className="seg">{(['both', 'lesen', 'hoeren'] as const).map((m) => <button key={m} className={base.modules === m ? 'on' : ''} onClick={() => { setBase({ ...base, modules: m }); setPatch(null) }}>{m === 'both' ? '둘 다' : m === 'lesen' ? 'Lesen' : 'Hören'}</button>)}</div>

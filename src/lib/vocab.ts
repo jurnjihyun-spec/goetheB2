@@ -44,20 +44,28 @@ export function unseen(s: AppState): B2Word[] {
 }
 
 /** 그날의 학습 목록. 저장된 것이 있으면 그대로, 없으면 지금 기록으로 계산 */
+/** 날짜별 신규 어휘 수: 기본 목표 + 그날 조정(밀린 어휘 나누기 +, 복습 우선 −) */
+export function goalFor(s: AppState, date: string): number {
+  return Math.max(0, goalOf(s) + (s.adjust.vocabDelta?.[date] ?? 0))
+}
+
 export function dayOf(s: AppState, date: string): VDay {
   const saved = s.vocab.days[date]
   if (saved) return saved
-  const goal = goalOf(s)
+  const goal = goalFor(s, date)
   // 이전 날에 배정만 되고 학습하지 않은 단어도 아직 미학습이므로 다시 앞에서부터 배정된다 (중복 학습 아님)
   const newIds = unseen(s).slice(0, goal).map((w) => w.id)
   const order: Record<VStatus, number> = { unknown: 0, confusing: 1, known: 2 }
   const reviewIds = Object.entries(s.vocab.words)
     .filter(([, w]) => w.due <= date && w.last < date)
-    .sort((a, b) => order[a[1].s] - order[b[1].s] || a[1].due.localeCompare(b[1].due))
+    .sort((a, b) => (testFirst(a[1]) ? 0 : 1) - (testFirst(b[1]) ? 0 : 1) || order[a[1].s] - order[b[1].s] || a[1].due.localeCompare(b[1].due))
     .slice(0, REVIEW_CAP)
     .map(([id]) => id)
   return { goal, newIds, reviewIds, rated: {} }
 }
+
+/** 테스트에서 틀린 뒤 아직 다시 학습하지 않은 단어: 다음 복습에서 먼저 */
+export const testFirst = (w: VWord) => w.tLast === 'wrong' && (w.tWrongAt ?? '') >= w.last
 
 export function dayDone(d: VDay): boolean {
   const all = [...d.newIds, ...d.reviewIds]
@@ -83,7 +91,7 @@ export function regoalToday(date = todayISO()) {
   setState((x) => {
     const d = x.vocab.days[date]
     if (!d) return x
-    const goal = goalOf(x)
+    const goal = goalFor(x, date)
     const ratedNew = d.newIds.filter((id) => d.rated[id])
     const fresh = B2_WORDS.filter((w) => !x.vocab.words[w.id] && !ratedNew.includes(w.id)).slice(0, Math.max(0, goal - ratedNew.length)).map((w) => w.id)
     return { ...x, vocab: { ...x.vocab, days: { ...x.vocab.days, [date]: { ...d, goal, newIds: [...ratedNew, ...fresh] } } } }
@@ -104,6 +112,8 @@ export function rateWord(id: string, status: VStatus, date = todayISO()) {
     // 같은 날 다시 고르면(세션 안 재등장·다시 학습) 그날 가장 어려웠던 상태를 남긴다
     const RANK: Record<VStatus, number> = { unknown: 0, confusing: 1, known: 2 }
     const w: VWord = {
+      // 어휘 테스트 기록(tOk·tWrong·tLast)은 그대로 둔다
+      tOk: prev?.tOk, tWrong: prev?.tWrong, tWrongAt: prev?.tWrongAt, tLast: prev?.tLast, viaTest: prev?.viaTest,
       s: earlier && RANK[earlier] < RANK[status] ? earlier : status,
       first: prev?.first ?? date,
       last: date,
@@ -134,14 +144,15 @@ export interface VocabStats {
 }
 
 export function vocabStats(s: AppState, date = todayISO()): VocabStats {
-  const ws = Object.values(s.vocab.words)
+  // 테스트에서 틀려 복습 목록에만 들어온 단어(reps 0)는 학습한 단어로 세지 않는다
+  const ws = Object.values(s.vocab.words).filter((w) => w.reps > 0)
   return {
     total: B2_WORDS.length,
     seen: ws.length,
     known: ws.filter((w) => w.s === 'known').length,
     confusing: ws.filter((w) => w.s === 'confusing').length,
     unknown: ws.filter((w) => w.s === 'unknown').length,
-    dueToday: ws.filter((w) => w.due <= date).length,
+    dueToday: Object.values(s.vocab.words).filter((w) => w.due <= date).length,
   }
 }
 

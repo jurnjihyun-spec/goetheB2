@@ -27,6 +27,8 @@ export interface Profile {
   vocabGoal?: number
   /** Round 4: 간편 진단 결과 */
   diagnosis?: DiagnosisResult | null
+  /** Round 4 v2: 주말(토·일) 공부 시간. 없으면 평일과 같음, 0이면 주말은 쉬는 날 */
+  weekendMinutes?: number | null
   createdAt: string
   updatedAt: string
 }
@@ -58,6 +60,15 @@ export interface VWord {
   ivl: number // 복습 간격(일)
   reps: number
   lapses: number
+  /** Round 4 v2: 어휘 테스트 기록 (자기 평가 s와 별개) */
+  tOk?: number
+  tWrong?: number
+  /** 마지막으로 테스트에서 틀린 날 */
+  tWrongAt?: string
+  /** 마지막 테스트 결과 */
+  tLast?: 'ok' | 'wrong'
+  /** 플래시카드로 학습하지 않았지만 테스트에서 틀려 복습 대상이 된 단어 */
+  viaTest?: boolean
 }
 export interface VDay {
   goal: number
@@ -89,6 +100,32 @@ export interface PlanAdjust {
   log: { at: string; lines: string[] }[]
   /** 계획 변경으로 진행률 기준이 바뀐 경우 안내 */
   lastChange?: { at: string; before: number; after: number } | null
+  /** Round 4 v2: 날짜별 신규 어휘 수 조정 (+ 밀린 어휘 나누기, − 복습 우선) */
+  vocabDelta?: Record<string, number>
+  /** Round 4 v2: 밀린 어휘를 처리한(옮김·유지) 지난 날짜 */
+  vocabHandled?: string[]
+  /** Round 4 v2: "기존 계획 유지"를 고른 미완료 과업 id (안내만 숨김, 미완료 기록은 그대로) */
+  kept?: string[]
+  /** Round 4 v2: 적용하거나 닫은 추천 id */
+  recoDone?: string[]
+}
+
+// ── Round 4 v2: 어휘 테스트 ──
+export type VTestKind = 'basic' | 'form' | 'para'
+export interface VTestItemResult {
+  qid: string
+  kind: VTestKind
+  /** 이 문항과 연결된 단어 id */
+  words: string[]
+  chosen: number | null
+  ok: boolean
+}
+export interface VTestResult {
+  id: string
+  at: string
+  date: string
+  scope: 'today' | 'learned' | 'wrong' | 'form' | 'para'
+  items: VTestItemResult[]
 }
 
 export interface Attempt {
@@ -142,6 +179,7 @@ export interface AppState {
   vocab: VocabState
   adjust: PlanAdjust
   diagDraft: DiagDraft | null
+  vtests: VTestResult[]
 }
 
 const KEY = 'b2sprint:v1'
@@ -158,6 +196,7 @@ const EMPTY: AppState = {
   vocab: { words: {}, days: {} },
   adjust: { overrides: {}, carry: {}, pool: {}, dropped: [], pinned: {}, log: [] },
   diagDraft: null,
+  vtests: [],
 }
 
 function load(): AppState {
@@ -181,6 +220,7 @@ function migrate(parsed: Partial<AppState>): AppState {
     vocab: { ...base.vocab, ...(parsed.vocab ?? {}) },
     adjust: { ...base.adjust, ...(parsed.adjust ?? {}) },
     diagDraft: parsed.diagDraft ?? null,
+    vtests: parsed.vtests ?? [],
   } as AppState
 }
 

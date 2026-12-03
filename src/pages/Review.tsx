@@ -6,6 +6,8 @@ import { CAUSES, causeCounts } from '../lib/planner'
 import { navigate } from '../lib/router'
 import { ItemExplanation } from '../components/ResultView'
 import GradeMark from '../components/GradeMark'
+import { wrongIds } from '../lib/vtest'
+import { wordById } from '../lib/vocab'
 
 export default function Review() {
   const state = useAppState()
@@ -32,6 +34,23 @@ export default function Review() {
           <p>틀린 문제가 자동으로 모여요. 다시 풀고, 틀린 이유를 골라 두면 다음 계획에 반영돼요.</p>
         </div>
       </header>
+
+      {(() => {
+        const ws = wrongIds(state)
+        const last = state.vtests[state.vtests.length - 1]
+        return (
+          <section className="vt-review-entry" aria-label="어휘 테스트 오답">
+            <div>
+              <b className="small">어휘 테스트에서 틀린 단어 {ws.length}개</b>
+              <div className="xs muted">{ws.length ? ws.slice(0, 6).map((id) => wordById(id)?.de).filter(Boolean).join(' · ') + (ws.length > 6 ? ' …' : '') + ' · 다음 학습일 복습에 먼저 나와요' : last ? '최근 테스트에서 틀린 단어가 없어요.' : '단어장에서 어휘 테스트를 보면 틀린 단어가 여기에 모여요.'}</div>
+            </div>
+            <div className="row" style={{ gap: 6 }}>
+              {ws.length >= 3 && <a className="btn sm primary" href="#/notebook?test=wrong">틀린 단어 다시 테스트</a>}
+              <a className="btn sm" href="#/notebook?test=para">바꿔 말하기 테스트</a>
+            </div>
+          </section>
+        )
+      })()}
 
       <section className="stats">
         {(['lesen', 'hoeren'] as const).map((m) => {

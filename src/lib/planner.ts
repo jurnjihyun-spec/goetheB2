@@ -7,7 +7,7 @@ import { STRATEGIES } from '../data/strategies'
 import { setsFor, PRACTICE_MOCKS as MOCK_EXAMS } from '../data/practice'
 import type { AppState, Profile, Attempt, WrongNote } from './storage'
 import { addDays, daysBetween } from './storage'
-import { dayOf, goalOf, unseen, estimateMinutes as vocabMinutes, vocabTaskId, B2_WORDS } from './vocab'
+import { dayOf, goalOf, goalFor, unseen, estimateMinutes as vocabMinutes, vocabTaskId, B2_WORDS } from './vocab'
 import { AREA_INFO, type DiagArea } from '../data/diagnosis'
 
 export type Phase = 'diagnose' | 'build' | 'simulate' | 'taper' | 'off'
@@ -401,6 +401,25 @@ function mockTask(date: string, module: ModuleKey, ctx: Ctx, final: boolean): Pl
 // ── 메인 ──
 const B2_TOTAL = B2_WORDS.length
 
+/** Round 4 v2: 그날의 기본 공부 시간 (평일 / 주말 구분) */
+export function baseMinutes(p: Profile, date: string): number {
+  const wd = new Date(date + 'T00:00:00').getDay()
+  if ((wd === 0 || wd === 6) && p.weekendMinutes != null) return Math.max(0, p.weekendMinutes)
+  return Math.max(30, p.dailyMinutes)
+}
+
+/** 날짜별 실제 공부 가능 시간: 기본 시간 + 날짜별 조정(줄이기·늘리기·쉬는 날·직접 입력). 0이면 쉬는 날 */
+export function capFor(state: AppState, date: string): number {
+  const p = state.profile
+  if (!p) return 0
+  const base = baseMinutes(p, date)
+  const ov = state.adjust.overrides[date]
+  if (!ov) return base
+  if (ov.minutes != null) return ov.minutes
+  const ref = base || Math.max(30, p.dailyMinutes) // 주말 쉬는 날을 "평소대로"로 되돌리면 평일 시간
+  return ov.mode === 'off' ? 0 : ov.mode === 'less' ? Math.round(ref * 0.5) : ov.mode === 'more' ? Math.round(ref * 1.5) : ref
+}
+
 export function generatePlan(state: AppState, today: string): Plan | null {
   const p = state.profile
   if (!p) return null
@@ -426,13 +445,20 @@ export function generatePlan(state: AppState, today: string): Plan | null {
   // 모의고사 일정: 21일+ → 3회, 10일+ → 2회, 5일+ → 1회 (모듈별). 마지막은 시험 3일 전.
   const mockCount = N >= 21 ? 3 : N >= 10 ? 2 : N >= 5 ? 1 : 0
   const mockDays = new Map<number, ModuleKey[]>()
+  // 쉬는 날에 모의고사가 걸리면 가까운 앞쪽 학습일로, 없으면 뒤쪽 학습일로 옮긴다
+  const isOff = (i: number) => capFor(state, addDays(today, i)) <= 0
+  const shiftOff = (idx: number) => {
+    for (let k = idx; k >= 1; k--) if (!isOff(k) && !mockDays.has(k)) return k
+    for (let k = idx + 1; k < N - 1; k++) if (!isOff(k) && !mockDays.has(k)) return k
+    return -1
+  }
   for (let k = 0; k < mockCount; k++) {
-    const idx = N - 3 - k * Math.max(3, Math.floor((N - 3) / (mockCount + 1)))
+    const idx = shiftOff(N - 3 - k * Math.max(3, Math.floor((N - 3) / (mockCount + 1))))
     if (idx < 1) continue
     // 두 영역 모두면 하루 예산이 충분할 때 같은 날, 아니면 이틀에 나눔
-    if (mods.length === 2 && budget < 120) {
+    if (mods.length === 2 && capFor(state, addDays(today, idx)) < 120) {
       mockDays.set(idx, ['lesen'])
-      if (idx - 1 >= 1 && !mockDays.has(idx - 1)) mockDays.set(idx - 1, ['hoeren'])
+      if (idx - 1 >= 1 && !mockDays.has(idx - 1) && !isOff(idx - 1)) mockDays.set(idx - 1, ['hoeren'])
       else mockDays.set(idx, ['lesen', 'hoeren'])
     } else mockDays.set(idx, mods)
   }
@@ -502,8 +528,7 @@ export function generatePlan(state: AppState, today: string): Plan | null {
     let label = '집중 연습'
     // 날짜별 조정: 줄이기 50%, 늘리기 150%, 쉬는 날 0, 직접 입력
     const ov = adj.overrides[date]
-    let cap = budget
-    if (ov) cap = ov.minutes != null ? ov.minutes : ov.mode === 'off' ? 0 : ov.mode === 'less' ? Math.round(budget * 0.5) : ov.mode === 'more' ? Math.round(budget * 1.5) : budget
+    const cap = capFor(state, date)
     if (cap <= 0) {
       days.push({ date, index: i, phase: 'off', label: '쉬는 날', tasks: [], minutes: 0 })
       continue
@@ -521,7 +546,7 @@ export function generatePlan(state: AppState, today: string): Plan | null {
         nNew = d.newIds.length
         nRev = d.reviewIds.length
       } else {
-        nNew = Math.min(goal, Math.max(0, unseenLeft))
+        nNew = Math.min(goalFor(state, date), Math.max(0, unseenLeft))
         nRev = hasLearned ? null : 0 // 미래 복습 수는 그날 학습 결과에 따라 정해진다
       }
       unseenLeft -= nNew

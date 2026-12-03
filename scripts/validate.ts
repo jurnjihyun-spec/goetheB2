@@ -11,7 +11,13 @@ import { setState, getState, type AppState, type Profile } from '../src/lib/stor
 import { B2_WORDS, VOCAB_META, FORM_GROUPS, MEANING_GROUPS, dayOf, rateWord } from '../src/lib/vocab'
 import { DIAG_ITEMS, itemsFor } from '../src/data/diagnosis'
 import { planView, progress, leftovers, ledger } from '../src/lib/progress'
-import { previewLeftovers, previewAdjust } from '../src/lib/adjust'
+import { previewLeftovers, previewAdjust, isLowPriority } from '../src/lib/adjust'
+import { capFor } from '../src/lib/planner'
+import { missedVocab } from '../src/lib/progress'
+import { recommendations } from '../src/lib/recommend'
+import { FORM_ITEMS, PARA_ITEMS } from '../src/data/vocab/tests'
+import { buildTest, applyTest, distractors, tooClose, balance, wrongIds } from '../src/lib/vtest'
+import { vocabStats, wordById } from '../src/lib/vocab'
 import { existsSync } from 'node:fs'
 import { join } from 'node:path'
 
@@ -126,7 +132,7 @@ const base: Profile = {
   teilScores: {}, hardest: [], materials: [], materialsNote: '', mockExperience: 'some', studyMode: '독학',
   createdAt: '', updatedAt: '',
 }
-const st = (p: Profile, extra: Partial<AppState> = {}): AppState => ({ version: 1, profile: p, attempts: [], wrongNotes: {}, tasks: {}, settings: { voiceURI: null, rate: 1, audioSource: 'auto' }, survey: [], snapshots: {}, vocab: { words: {}, days: {} }, adjust: { overrides: {}, carry: {}, pool: {}, dropped: [], pinned: {}, log: [] }, diagDraft: null, ...extra })
+const st = (p: Profile, extra: Partial<AppState> = {}): AppState => ({ version: 1, profile: p, attempts: [], wrongNotes: {}, tasks: {}, settings: { voiceURI: null, rate: 1, audioSource: 'auto' }, survey: [], snapshots: {}, vtests: [], vocab: { words: {}, days: {} }, adjust: { overrides: {}, carry: {}, pool: {}, dropped: [], pinned: {}, log: [] }, diagDraft: null, ...extra })
 const today = '2026-11-26'
 const sig = (s: AppState) => JSON.stringify(generatePlan(s, today)!.days.map((d) => d.tasks.map((t) => t.id + t.minutes)))
 const p14 = generatePlan(st(base), today)!
@@ -295,6 +301,153 @@ ok(sig(st(base)) === sig(st(base)), 'deterministic')
   const legacy = { ...st(prof) } as Partial<AppState>
   delete legacy.vocab; delete legacy.adjust
   setState(() => ({ ...st(prof), ...legacy } as AppState))
+}
+
+// ── 5. Round 4 v2 ──
+{
+  const T = '2026-11-26' // 목요일
+  const prof: Profile = { ...base, lesenScore: null, examDate: addDays(T, 30), dailyMinutes: 120, mockExperience: 'none', startMode: 'skip' }
+  const S = (p: Partial<Profile> = {}, extra: Partial<AppState> = {}) => st({ ...prof, ...p }, extra)
+  const isWe = (d: string) => [0, 6].includes(new Date(d + 'T00:00:00').getDay())
+  // 5-1. 주말 시간 따로 / 주말 쉬기
+  const we0 = generatePlan(S({ weekendMinutes: 0 }), T)!
+  ok(we0.days.filter((d) => isWe(d.date)).every((d) => d.phase === 'off' && !d.tasks.length), 'weekend off → no tasks on Sat/Sun')
+  ok(we0.days.filter((d) => !isWe(d.date)).every((d) => d.phase !== 'off'), 'weekend off → weekdays still study')
+  const we60 = generatePlan(S({ weekendMinutes: 60 }), T)!
+  ok(we60.days.filter((d) => isWe(d.date) && d.phase !== 'simulate').every((d) => d.minutes <= 65), 'weekend 60 min respected')
+  const sat = we0.days.find((d) => isWe(d.date))!.date
+  ok(capFor(S({ weekendMinutes: 0 }, { adjust: { overrides: { [sat]: { mode: 'normal' } }, carry: {}, pool: {}, dropped: [], pinned: {}, log: [] } }), sat) === 120, 'unset Day Off on weekend-off → weekday minutes')
+  ok(we0.days.filter((d) => d.phase === 'simulate').length === generatePlan(S(), T)!.days.filter((d) => d.phase === 'simulate').length, 'mocks kept when weekends off (moved to study days)')
+  // 5-2. 날짜 하나 공부 시간 변경
+  const D5 = addDays(T, 5)
+  const m40 = previewAdjust(S(), { overrides: { [D5]: { mode: 'less', minutes: 40 } } }, T)
+  ok(planView(m40.next, T)!.days[5].minutes <= 45 && m40.lines.some((l) => l.includes('공부 가능 시간 40분')), 'one-date minutes change + preview line')
+  // 5-3. Day Off 지정: 오늘 미완료 과업은 다른 학습일로 옮기고, 완료한 과업·기록은 유지
+  const base0 = S()
+  const v0 = planView(base0, T)!
+  const todayTasks = v0.days[0].tasks
+  const doneId = todayTasks[1].id
+  const withSnap = { ...base0, snapshots: { [T]: todayTasks }, tasks: { [doneId]: { done: true } } }
+  const offP = previewAdjust(withSnap, { overrides: { [T]: { mode: 'off' } } }, T)
+  const vOff = planView(offP.next, T)!
+  ok(vOff.days[0].phase === 'off' && vOff.days[0].tasks.every((t) => !!offP.next.tasks[t.id]?.done), 'Day Off today: only done tasks remain')
+  const moved = todayTasks.filter((t) => t.kind !== 'vocab' && t.id !== doneId)
+  const later = new Set(vOff.days.slice(1).flatMap((d) => d.tasks.map((t) => t.id)))
+  ok(moved.every((t) => later.has(t.id) || offP.next.adjust.dropped.includes(t.id)), 'Day Off: undone tasks relocated (or dropped with notice)')
+  ok(offP.lines.some((l) => l.includes('쉬는 날')), 'Day Off preview line')
+  ok(!!offP.next.tasks[doneId]?.done, 'Day Off keeps done record')
+  ok(leftovers(offP.next, vOff).length === 0, 'Day Off not shown as leftover')
+  // 해제
+  const unOff = previewAdjust(offP.next, { overrides: { [T]: { mode: 'normal' } } }, T)
+  ok(planView(unOff.next, T)!.days[0].phase !== 'off' && unOff.lines.some((l) => l.includes('해제')), 'unset Day Off')
+  // 지난 날을 쉬는 날로 둔 경우: 미완료·못 한 어휘로 세지 않음
+  const Y = addDays(T, -1)
+  const ySnap = generatePlan(S(), Y)!.days[0].tasks
+  const pastOff = S({}, { snapshots: { [Y]: ySnap }, adjust: { overrides: { [Y]: { mode: 'off' } }, carry: {}, pool: {}, dropped: [], pinned: {}, log: [], start: Y } })
+  const vpo = planView(pastOff, T)!
+  ok(leftovers(pastOff, vpo).length === 0 && missedVocab(pastOff, T).length === 0, 'past Day Off: no leftovers, no missed vocab')
+  // 5-4. 못 한 학습 4가지 선택
+  const missed = S({}, { snapshots: { [Y]: ySnap }, adjust: { overrides: {}, carry: {}, pool: {}, dropped: [], pinned: {}, log: [], start: Y } })
+  const vm = planView(missed, T)!
+  const lo = leftovers(missed, vm)
+  ok(lo.length > 0, 'leftovers exist')
+  ok(missedVocab(missed, T)[0]?.count === 30, 'missed vocab counted (30)')
+  const pBefore = progress(missed, vm)
+  for (const mode of ['next', 'spread', 'droplow', 'keep'] as const) {
+    const pv = previewLeftovers(missed, lo, mode, T)
+    const vv = planView(pv.next, T)!
+    ok(leftovers(pv.next, vv).length === 0, `${mode}: leftover prompt resolved`)
+    ok(missedVocab(pv.next, T).length === 0, `${mode}: missed vocab handled`)
+    ok(pv.lines.length > 0, `${mode}: preview lines`)
+    const pp = progress(pv.next, vv)
+    ok(pp.doneMin === pBefore.doneMin, `${mode}: done minutes unchanged`)
+    if (mode === 'keep') ok(pp.totalMin === pBefore.totalMin, 'keep: denominator unchanged')
+    if (mode === 'next') { const first = vv.days.find((d) => d.phase !== 'off')!; ok(lo.every((t) => first.tasks.some((x) => x.id === t.id) || pv.next.adjust.dropped.includes(t.id)), 'next: placed on next study day') }
+    if (mode === 'spread') {
+      ok(Object.values(pv.next.adjust.vocabDelta ?? {}).reduce((a, b) => a + b, 0) > 0, 'spread: missed vocab spread to next days')
+      const maxDay = Math.max(...vv.days.slice(0, 7).map((d) => d.minutes))
+      ok(maxDay <= 120 * 1.45 + 30, `spread: no day overloaded (${maxDay})`)
+    }
+    if (mode === 'droplow') ok(lo.filter((t) => isLowPriority(t, new Set())).every((t) => pv.next.adjust.dropped.includes(t.id)) || lo.every((t) => !isLowPriority(t, new Set())), 'droplow: low-priority removed')
+  }
+  // 시험까지 시간이 부족한 경우: 다 넣지 못하면 빼고 알려 준다
+  const tight = S({ examDate: addDays(T, 2), dailyMinutes: 30 }, { snapshots: { [Y]: generatePlan(S({ dailyMinutes: 240 }), Y)!.days[0].tasks }, adjust: { overrides: {}, carry: {}, pool: {}, dropped: [], pinned: {}, log: [], start: Y } })
+  const tl = leftovers(tight, planView(tight, T)!)
+  const tp = previewLeftovers(tight, tl, 'spread', T)
+  ok(tl.length > 0 && (tp.next.adjust.dropped.length > 0 ? tp.lines.some((l) => /뺐|빼|제외/.test(l)) : true), 'tight: unplaced tasks dropped with notice')
+  ok(planView(tp.next, T)!.days.every((d) => d.minutes <= 30 * 1.4 + 30), 'tight: days stay realistic')
+
+  // 5-5. 추천 (규칙 기반)
+  const att = (teil: number, c: number, n = 10) => ({ id: `a${teil}${c}${Math.random()}`, setId: `L${teil}-A`, module: 'lesen' as const, teil, mode: 'practice' as const, date: T, durationSec: 600, answers: {}, correct: c, total: n, wrongItemIds: [] })
+  const r1 = recommendations(S({}, { attempts: [att(3, 3), att(3, 4)] as any }), T)
+  ok(r1.some((r) => r.id === 'teil:lesen-3' && !!r.make), 'repeated Lesen T3 misses → review reco')
+  const r2 = recommendations(S({}, { attempts: [att(3, 1)] as any }), T)
+  ok(!r2.some((r) => r.id === 'teil:lesen-3') && r2.some((r) => r.id === 'info:thin'), 'too few records → not called weak')
+  const recoApplied = r1.find((r) => r.id === 'teil:lesen-3')!.make!(S({}, { attempts: [att(3, 3), att(3, 4)] as any }), T)
+  ok(recoApplied.next.profile!.hardest.includes('lesen-3') && recoApplied.lines.length > 0, 'reco preview → hardest added on apply')
+
+  // 5-6. 어휘 테스트 문항
+  for (const it of FORM_ITEMS) {
+    ok(it.opts.length === 4 && new Set(it.opts).size === 4 && it.ids.length === 4 && new Set(it.ids).size === 4, `${it.id} 4 unique options`)
+    ok(it.s.split('___').length === 2, `${it.id} one blank`)
+    ok(it.ids.every((id) => !!wordById(id)), `${it.id} word ids exist`)
+    ok(it.note.length > 10, `${it.id} explanation`)
+  }
+  for (const it of PARA_ITEMS) {
+    ok(it.opts.length === 4 && new Set(it.opts).size === 4, `${it.id} 4 unique options`)
+    ok(it.ids.length > 0 && it.ids.every((id) => !!wordById(id)), `${it.id} word ids exist`)
+    ok(it.key.split(' … ').every((k) => it.s.includes(k)), `${it.id} key in sentence`)
+    ok(it.expl.length > 15, `${it.id} explanation`)
+  }
+  ok(new Set([...FORM_ITEMS, ...PARA_ITEMS].map((i) => i.id)).size === FORM_ITEMS.length + PARA_ITEMS.length, 'test item ids unique')
+  // 기본 문항 오답 보기: 같은 품사 · 뜻이 겹치지 않음
+  for (const w of B2_WORDS.filter((_, i) => i % 7 === 0)) {
+    const ds = distractors(w)
+    ok(ds.length === 3 && ds.every((d) => d.pos === w.pos && !tooClose(d.ko, w.ko)), `distractors for ${w.id}`)
+  }
+  // 정답 위치 분포
+  const cnt = [0, 0, 0, 0]
+  for (let k = 0; k < 40; k++) for (const q of buildTest(S(), 'form')) cnt[q.answer]++
+  ok(Math.max(...cnt) - Math.min(...cnt) <= 40 * 10 * 0.1, `answer positions balanced ${cnt}`)
+  ok(balance(buildTest(S(), 'para')).every((q) => q.opts.length === 4), 'balanced para keeps 4 options')
+
+  // 5-7. 결과 → 복습 연결, 중복 집계 없음
+  setState(() => S())
+  const d0 = dayOf(getState(), T)
+  for (const id of d0.newIds.slice(0, 12)) rateWord(id, 'known', T)
+  const learned0 = vocabStats(getState(), T).seen
+  ok(learned0 === 12, 'learned 12')
+  ok(buildTest(S(), 'today').length === 0, 'too few words → no today test')
+  const qs = buildTest(getState(), 'today', 10, T)
+  ok(qs.length >= 3 && qs.length <= 10, `today test built (${qs.length})`)
+  ok(qs.every((q) => q.words.length > 0 && q.answer >= 0 && q.answer < q.opts.length), 'questions well formed')
+  const wrongAns = qs.map((q) => (q.answer + 1) % q.opts.length)
+  const after = applyTest(getState(), 'today', qs, wrongAns, T)
+  const T1 = addDays(T, 1)
+  const wset = wrongIds(after)
+  ok(wset.length >= qs.length, 'wrong words collected')
+  ok(wset.every((id) => after.vocab.words[id].due <= T1), 'wrong words due by next day')
+  ok(vocabStats(after, T).seen === learned0, 'test does not change learned count')
+  ok(JSON.stringify(after.vocab.days) === JSON.stringify(getState().vocab.days), 'test does not touch daily study record')
+  const again = applyTest(after, 'wrong', qs, wrongAns, T)
+  ok(vocabStats(again, T).seen === learned0 && again.vtests.length === 2, 'repeated test: no double count')
+  ok(Object.values(after.vocab.words).filter((w) => w.viaTest).every((w) => w.reps === 0 && w.s === 'unknown'), 'untested-unseen words enter review only')
+  const rev = dayOf({ ...after, vocab: { ...after.vocab, days: {} } }, T1).reviewIds
+  const firstNonWrong = rev.findIndex((id) => after.vocab.words[id].tLast !== 'wrong')
+  ok(rev.slice(0, firstNonWrong < 0 ? rev.length : firstNonWrong).length >= Math.min(wset.length, 60) || firstNonWrong < 0, 'next-day review: test-wrong words first')
+  ok(wset.every((id) => rev.includes(id)) || rev.length === 60, 'all wrong words in next review')
+  const okAns = qs.map((q) => q.answer)
+  const fixed = applyTest(after, 'wrong', qs, okAns, T)
+  ok(qs.every((q) => fixed.vocab.words[q.words[0]].tLast === 'ok'), 'correct retest → removed from wrong list')
+  ok(fixed.vocab.words[qs[0].words[0]].s === after.vocab.words[qs[0].words[0]].s, 'self-rating unchanged by test')
+  setState(() => after)
+  const wid = wset.find((id) => after.vocab.words[id].reps > 0)!
+  rateWord(wid, 'confusing', T1)
+  ok(getState().vocab.words[wid].tWrong === 1, 'rating keeps test record')
+  // 패러프레이즈 오답 → 관련 단어 모두 복습
+  const pq = buildTest(S(), 'para').find((q) => q.words.length > 1)!
+  const pa = applyTest(S(), 'para', [pq], [(pq.answer + 1) % 4], T)
+  ok(pq.words.every((id) => pa.vocab.words[id]?.tLast === 'wrong'), 'paraphrase miss → related words reviewable')
 }
 
 function addDays(iso: string, n: number) { const d = new Date(iso + 'T00:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10) }

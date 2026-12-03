@@ -132,7 +132,7 @@ export default function Today() {
         </section>
       ) : null}
 
-      {late.length > 0 && <LeftoverPanel tasks={late} compact />}
+      <LeftoverPanel tasks={late} compact />
 
       <ProgressPanel state={state} view={plan} prog={prog} />
 

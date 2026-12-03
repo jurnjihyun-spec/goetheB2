@@ -6,7 +6,7 @@ Goethe-Zertifikat B2 Lesen·Hören 독학 수험생을 위한 실제 수험 경�
 **AIP02 Round 2 발표자료: https://jurnjihyun-spec.github.io/goetheB2/deck/** (소스: [`presentation/`](presentation/))  
 **AIP02 Round 3 발표자료: https://jurnjihyun-spec.github.io/goetheB2/round3/** (소스: [`presentation-r3/`](presentation-r3/))  
 **AIP02 Round 3 개선 기록: [`docs/round3/`](docs/round3/)** (Round 2 상태는 `round2-baseline` 브랜치에 보존)
-**AIP02 Round 4 v1 개선 기록: [`docs/round4/`](docs/round4/)** (Round 3 최종은 `round3-final` 태그에 보존)
+**AIP02 Round 4 v2 개선 기록 (사용자 재검증 이후): [`docs/round4/iteration-after-idi.md`](docs/round4/iteration-after-idi.md)** · v1 기록: [`docs/round4/`](docs/round4/) (v1은 `round4-v1-final` 브랜치, Round 3 최종은 `round3-final` 태그에 보존)
 
 > 시험이 얼마 남지 않은 Goethe-Zertifikat B2 독학 수험생이 **무엇을 · 왜 · 어디서** 공부할지 바로 정하고, 그 자리에서 학습을 시작·기록하도록 돕는 웹 서비스.
 > Evidence(실제 수험 경험·공식 정보) → Strategy(규칙 기반 맞춤 계획) → Action(연습·채점·오답 기록)을 하나의 흐름으로 연결한다.

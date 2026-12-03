@@ -9,6 +9,8 @@ import { apply, previewAdjust } from '../lib/adjust'
 import { usePlan } from '../lib/usePlan'
 import { navigate } from '../lib/router'
 import { posKo } from '../components/Words'
+import { VocabTest, TestPicker } from '../components/VocabTest'
+import { wrongIds, type VScope } from '../lib/vtest'
 
 const MARKS: { k: VStatus; label: string; key: string }[] = [
   { k: 'unknown', label: '몰라요', key: '1' },
@@ -20,13 +22,13 @@ export const VSTATUS_LABEL: Record<VStatus, string> = { unknown: '몰라요', co
 const shuffle = <T,>(a: T[]) => { const d = [...a]; for (let k = d.length - 1; k > 0; k--) { const j = Math.floor(Math.random() * (k + 1)); [d[k], d[j]] = [d[j], d[k]] } return d }
 export const display = (w: B2Word) => (w.pos === 'n' && w.g ? `${w.g === 'der/die' ? 'der/die' : w.g} ${w.de}` : w.de)
 
-type View = { v: 'home' } | { v: 'study' } | { v: 'compare'; tab: 'form' | 'meaning' | 'expr' } | { v: 'pairs'; deck: ExprPair[] } | { v: 'list' }
+type View = { v: 'home' } | { v: 'study' } | { v: 'test'; scope: VScope; n: number } | { v: 'compare'; tab: 'form' | 'meaning' | 'expr' } | { v: 'pairs'; deck: ExprPair[] } | { v: 'list' }
 
 export default function VocabB2({ onFocus }: { onFocus: (focused: boolean) => void }) {
   const state = useAppState()
   const today = todayISO()
   const [view, setView] = useState<View>(() => { const s = loadSession(); return s && s.pos < s.queue.length ? { v: 'study' } : { v: 'home' } })
-  useEffect(() => { onFocus(view.v === 'study' || view.v === 'pairs') }, [view.v, onFocus])
+  useEffect(() => { onFocus(view.v === 'study' || view.v === 'pairs' || view.v === 'test') }, [view.v, onFocus])
   // 계획의 "B2 어휘" 과업에서 들어오면 바로 학습 시작
   useEffect(() => {
     if (window.location.hash.includes('start=1')) {
@@ -35,13 +37,27 @@ export default function VocabB2({ onFocus }: { onFocus: (focused: boolean) => vo
       history.replaceState(null, '', '#/notebook')
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  // 복습 화면 등에서 어휘 테스트로 바로 들어오기 (#/notebook?test=wrong)
+  useEffect(() => {
+    const check = () => {
+      const m = window.location.hash.match(/test=(today|learned|wrong|form|para)/)
+      if (!m) return
+      setView({ v: 'test', scope: m[1] as VScope, n: Date.now() })
+      history.replaceState(null, '', '#/notebook')
+    }
+    check()
+    window.addEventListener('hashchange', check)
+    return () => window.removeEventListener('hashchange', check)
+  }, [])
 
   const go = (v: View) => { setView(v); window.scrollTo(0, 0) }
-  if (view.v === 'study') return <Study onExit={() => { saveSession(null); go({ v: 'home' }) }} />
+  const test = (scope: VScope) => go({ v: 'test', scope, n: Date.now() })
+  if (view.v === 'study') return <Study onExit={() => { saveSession(null); go({ v: 'home' }) }} onTest={() => test('today')} />
+  if (view.v === 'test') return <VocabTest key={view.n} scope={view.scope} onExit={() => go({ v: 'home' })} onStudy={(title, ids) => { startDeck(title, ids, 'retry'); go({ v: 'study' }) }} />
   if (view.v === 'pairs') return <PairCards deck={view.deck} onExit={() => go({ v: 'compare', tab: 'expr' })} />
   if (view.v === 'compare') return <Compare tab={view.tab} onTab={(t) => setView({ v: 'compare', tab: t })} onBack={() => go({ v: 'home' })} onStudyGroup={(title, ids) => { startDeck(title, ids, 'group'); go({ v: 'study' }) }} onPairs={(deck) => go({ v: 'pairs', deck })} />
   if (view.v === 'list') return <AllWords onBack={() => go({ v: 'home' })} />
-  return <Home state={state} today={today} onStudy={() => go({ v: 'study' })} onView={go} />
+  return <Home state={state} today={today} onStudy={() => go({ v: 'study' })} onView={go} onTest={test} />
 }
 
 /** 오늘의 단어 세션: 복습 먼저(짧게), 그다음 신규. 이미 고른 단어는 빼고 시작 */
@@ -56,7 +72,7 @@ function startDeck(title: string, ids: string[], kind: VSession['kind']) {
   saveSession({ date: todayISO(), title, queue: shuffle(ids), pos: 0, first: {}, kind })
 }
 
-function Home({ state, today, onStudy, onView }: { state: AppState; today: string; onStudy: () => void; onView: (v: View) => void }) {
+function Home({ state, today, onStudy, onView, onTest }: { state: AppState; today: string; onStudy: () => void; onView: (v: View) => void; onTest: (s: VScope) => void }) {
   const plan = usePlan()
   const d = dayOf(state, today)
   const all = [...d.reviewIds, ...d.newIds]
@@ -70,10 +86,12 @@ function Home({ state, today, onStudy, onView }: { state: AppState; today: strin
   const [custom, setCustom] = useState<string>('')
   const setGoal = (n: number) => apply((s) => previewAdjust(s, { profile: { vocabGoal: Math.max(5, Math.min(100, Math.round(n))) } }))
   const weak = (s: VStatus) => Object.entries(state.vocab.words).filter(([, w]) => w.s === s).map(([id]) => id)
+  const wrong = wrongIds(state)
   const nextTask = plan?.days[0]?.tasks.find((t) => !state.tasks[t.id]?.done && t.action.type !== 'vocab')
 
   return (
     <div>
+      <h2 className="vb-sec">단어 학습</h2>
       <section className={`nb-main vb-today${done ? ' done' : ''}`}>
         <div>
           <div className="vb-label">오늘의 단어</div>
@@ -100,6 +118,7 @@ function Home({ state, today, onStudy, onView }: { state: AppState; today: strin
           </div>
         )}
       </section>
+      {done && <TestCta onTest={() => onTest('today')} />}
 
       <div className="vb-row">
         <div className="vb-goal">
@@ -121,8 +140,8 @@ function Home({ state, today, onStudy, onView }: { state: AppState; today: strin
         </p>
       </div>
 
-      <section className="panel vb-stats" aria-label="전체 어휘 학습 현황">
-        <div className="spread small"><b>B2 어휘 학습 현황</b><span className="num muted">{st.seen} / {st.total}개 학습</span></div>
+      <details className="panel vb-stats" aria-label="전체 어휘 학습 현황">
+        <summary className="spread small"><b>B2 어휘 학습 현황</b><span className="num muted">{st.seen} / {st.total}개 학습</span></summary>
         <div className="meter" style={{ margin: '10px 0 14px' }}><span style={{ width: `${(st.seen / st.total) * 100}%` }} /></div>
         <div className="vb-counts">
           <div><span className="st st-known">알아요</span><b className="num">{st.known}</b></div>
@@ -130,16 +149,27 @@ function Home({ state, today, onStudy, onView }: { state: AppState; today: strin
           <div><span className="st st-unknown">몰라요</span><b className="num">{st.unknown}</b></div>
           <div><span className="st st-new">오늘 복습할 단어</span><b className="num">{st.dueToday}</b></div>
         </div>
-        <p className="xs muted" style={{ margin: '10px 0 0' }}>마지막으로 고른 상태 기준이에요. 한 번 알아요를 눌렀다고 외운 것으로 치지 않고, 4일 뒤부터 간격을 늘려 가며 다시 보여 줘요.</p>
-      </section>
+        <p className="xs muted" style={{ margin: '10px 0 0' }}>마지막으로 고른 상태 기준이에요. 한 번 알아요를 눌렀다고 외운 것으로 치지 않고, 4일 뒤부터 간격을 늘려 가며 다시 보여 줘요. 어휘 테스트 결과는 이 수에 더하지 않아요.</p>
+      </details>
 
       <div className="nb-sub">
-        <button disabled={!weak('unknown').length} onClick={() => { startDeck('몰라요 단어 다시', weak('unknown'), 'retry'); onStudy() }}>몰라요 단어만 <span className="num">{weak('unknown').length}</span></button>
-        <button disabled={!weak('confusing').length} onClick={() => { startDeck('헷갈려요 단어 다시', weak('confusing'), 'retry'); onStudy() }}>헷갈려요 단어만 <span className="num">{weak('confusing').length}</span></button>
         <button onClick={() => onView({ v: 'compare', tab: 'form' })}>형태가 비슷한 단어 →</button>
         <button onClick={() => onView({ v: 'compare', tab: 'expr' })}>뜻이 비슷한 표현 →</button>
         <button onClick={() => onView({ v: 'list' })}>전체 {B2_WORDS.length}개 보기</button>
       </div>
+
+      <h2 className="vb-sec">단어 테스트 <span className="xs muted">선택 · 객관식 10문항 안팎</span></h2>
+      <p className="xs muted" style={{ margin: '0 0 10px' }}>학습한 단어를 제대로 기억하는지 확인하는 테스트예요. 보지 않아도 다음 학습은 그대로 이어져요.</p>
+      <TestPicker onPick={onTest} />
+
+      <h2 className="vb-sec">취약 어휘 복습</h2>
+      <div className="nb-sub">
+        <button disabled={!wrong.length} onClick={() => { startDeck('테스트에서 틀린 단어', wrong, 'retry'); onStudy() }}>테스트에서 틀린 단어 학습 <span className="num">{wrong.length}</span></button>
+        <button disabled={wrong.length < 3} onClick={() => onTest('wrong')}>틀린 단어 다시 테스트 <span className="num">{wrong.length}</span></button>
+        <button disabled={!weak('unknown').length} onClick={() => { startDeck('몰라요 단어 다시', weak('unknown'), 'retry'); onStudy() }}>몰라요 단어만 <span className="num">{weak('unknown').length}</span></button>
+        <button disabled={!weak('confusing').length} onClick={() => { startDeck('헷갈려요 단어 다시', weak('confusing'), 'retry'); onStudy() }}>헷갈려요 단어만 <span className="num">{weak('confusing').length}</span></button>
+      </div>
+      <p className="xs muted" style={{ margin: '8px 0 0' }}>테스트에서 틀린 단어는 다음 학습일 복습에 먼저 나와요. 다시 테스트에서 맞히면 이 목록에서 빠져요.</p>
       <p className="xs muted" style={{ marginTop: 14 }}>
         B2 시험 대비를 위해 직접 고른 학습 어휘예요(개인 학습 서비스 wortkalr 어휘 + machbar 문항 핵심 어휘). 공식 Goethe 필수 단어 목록이나 출제 빈도로 검증된 목록은 아니에요.
       </p>
@@ -147,7 +177,7 @@ function Home({ state, today, onStudy, onView }: { state: AppState; today: strin
   )
 }
 
-function Study({ onExit }: { onExit: () => void }) {
+function Study({ onExit, onTest }: { onExit: () => void; onTest: () => void }) {
   const [s, setS] = useState<VSession | null>(() => loadSession())
   const [flip, setFlip] = useState(false)
   const state = useAppState()
@@ -196,6 +226,7 @@ function Study({ onExit }: { onExit: () => void }) {
             <span className="st st-unknown">몰라요 {of('unknown').length}</span>
           </div>
           {plan && day && dayDone(day) && <p className="small" style={{ marginTop: 14 }}>오늘의 어휘 과업을 완료했어요. 공부 계획과 홈에도 완료로 표시돼요.</p>}
+          {plan && Object.keys(day?.rated ?? {}).length >= 3 && <TestCta onTest={() => { saveSession(null); onTest() }} />}
           <div className="vb-end-actions">
             {of('unknown').length > 0 && <button className="btn primary" onClick={() => { startDeck('몰라요 단어 다시', of('unknown'), 'retry'); setS(loadSession()) }}>몰라요 단어만 다시 ({of('unknown').length})</button>}
             {of('confusing').length > 0 && <button className={`btn${of('unknown').length ? '' : ' primary'}`} onClick={() => { startDeck('헷갈려요 단어 다시', of('confusing'), 'retry'); setS(loadSession()) }}>헷갈려요 단어만 다시 ({of('confusing').length})</button>}
@@ -353,6 +384,16 @@ function AllWords({ onBack }: { onBack: () => void }) {
         {list.length > n && <button className="btn sm" style={{ marginTop: 10 }} onClick={() => setN((x) => x + 120)}>더 보기 ({list.length - n})</button>}
         {!list.length && <div className="empty">해당하는 단어가 없어요.</div>}
       </div>
+    </div>
+  )
+}
+
+/** 단어 학습을 마친 뒤 테스트 안내 (선택) */
+function TestCta({ onTest }: { onTest: () => void }) {
+  return (
+    <div className="vt-cta">
+      <span>오늘 학습한 단어를 제대로 기억하고 있는지 확인해 보세요.</span>
+      <button className="btn primary sm" onClick={onTest}>어휘 테스트 시작</button>
     </div>
   )
 }
