@@ -101,8 +101,10 @@ export function rateWord(id: string, status: VStatus, date = todayISO()) {
     else ivl = prev && prev.s === 'known' && prev.last < date ? Math.min(30, Math.max(4, prev.ivl * 2)) : 4
     if (earlier === 'unknown') ivl = Math.min(ivl, 1)
     else if (earlier === 'confusing') ivl = Math.min(ivl, 2)
+    // 같은 날 다시 고르면(세션 안 재등장·다시 학습) 그날 가장 어려웠던 상태를 남긴다
+    const RANK: Record<VStatus, number> = { unknown: 0, confusing: 1, known: 2 }
     const w: VWord = {
-      s: status,
+      s: earlier && RANK[earlier] < RANK[status] ? earlier : status,
       first: prev?.first ?? date,
       last: date,
       due: addDays(date, ivl),

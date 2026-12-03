@@ -25,7 +25,7 @@ type View = { v: 'home' } | { v: 'study' } | { v: 'compare'; tab: 'form' | 'mean
 export default function VocabB2({ onFocus }: { onFocus: (focused: boolean) => void }) {
   const state = useAppState()
   const today = todayISO()
-  const [view, setView] = useState<View>(() => (loadSession() ? { v: 'study' } : { v: 'home' }))
+  const [view, setView] = useState<View>(() => { const s = loadSession(); return s && s.pos < s.queue.length ? { v: 'study' } : { v: 'home' } })
   useEffect(() => { onFocus(view.v === 'study' || view.v === 'pairs') }, [view.v, onFocus])
   // 계획의 "B2 어휘" 과업에서 들어오면 바로 학습 시작
   useEffect(() => {
