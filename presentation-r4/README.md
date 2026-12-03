@@ -1,6 +1,6 @@
 # machbar · AIP02 Round 4 최종 발표
 
-5분 발표용 16:9 슬라이드 웹사이트(메인 13장 + 부록 A1–A12). 배포 경로: `/goetheB2/round4/`.
+5분 발표용 16:9 슬라이드 웹사이트(13장). 배포 경로: `/goetheB2/round4/`.
 제품(`/goetheB2/`)과 이전 발표(`/deck/`, `/round3/`)는 그대로 둔다.
 
 ## 조작
@@ -11,7 +11,6 @@
 | ← · PageUp | 이전 |
 | Home / End | 처음 / 마지막 메인 슬라이드 |
 | T (또는 G) | 목차 · 슬라이드 선택 |
-| A | 부록 시작(A1) |
 | N | 발표자 노트 |
 | F | 전체 화면 |
 
@@ -29,7 +28,7 @@
 
 ## 파일
 
-- `src/slides.tsx` 메인 13장 · `src/appendix.tsx` 부록 · `src/notes.ts` 발표자 노트 · `speaker-notes.md` 노트 문서
+- `src/slides.tsx` 메인 13장 · `src/notes.ts` 발표자 노트 · `speaker-notes.md` 노트 문서
 - `public/img/` 실제 제품 화면 크롭 · `screenshots/` 최종 슬라이드 캡처(1920×1080)
 
 ```bash

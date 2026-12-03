@@ -1,11 +1,11 @@
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type FC } from 'react'
 import type { Ctx } from './frame'
 import { SERVICE_URL } from './frame'
-import { MAIN, APPENDIX } from './slides'
+import { MAIN } from './slides'
 import { NOTES } from './notes'
 
 export type SlideDef = { C: FC<{ ctx: Ctx }>; title: string }
-const SLIDES: SlideDef[] = [...MAIN, ...APPENDIX]
+const SLIDES: SlideDef[] = [...MAIN]
 const KEY = 'machbar-r4-deck:page'
 const label = (i: number) => (i < MAIN.length ? String(i + 1).padStart(2, '0') : `A${i - MAIN.length + 1}`)
 
@@ -52,7 +52,6 @@ export default function App() {
       else if (e.key === 'f' || e.key === 'F') toggleFs()
       else if (e.key === 'n' || e.key === 'N') setNotes((x) => !x)
       else if (e.key === 't' || e.key === 'T' || e.key === 'g' || e.key === 'G') setToc((x) => !x)
-      else if (e.key === 'a' || e.key === 'A') setIdx(MAIN.length)
       else if (e.key === 'Escape') setToc(false)
     }
     window.addEventListener('keydown', onKey)
@@ -82,17 +81,16 @@ export default function App() {
       {notes && (
         <div className="notes">
           <b>{label(idx)}. {SLIDES[idx].title}</b>{note && <span className="tm">{note.time}</span>}
-          <div>{note?.text ?? '부록 슬라이드 · 질의응답용'}</div>
+          <div>{note?.text}</div>
         </div>
       )}
       {toc && (
         <div className="toc" onClick={() => setToc(false)}>
           <div className="toc-in" onClick={(e) => e.stopPropagation()}>
             <h2>목차 · 슬라이드 선택</h2>
-            <div className="sec">본 발표</div>
+            
             {SLIDES.map((s, i) => (
               <Fragment key={i}>
-                {i === MAIN.length && <div className="sec">부록</div>}
                 <button className={i === idx ? 'on' : ''} onClick={() => go(i)}><span>{label(i)}</span><span>{s.title}</span></button>
               </Fragment>
             ))}
@@ -101,10 +99,9 @@ export default function App() {
       )}
       <div className={`ctrl${showCtrl || toc ? ' show' : ''}`}>
         <button onClick={() => go(idx - 1)} aria-label="이전">←</button>
-        <span className="pn">{label(idx)} · {idx < MAIN.length ? `${idx + 1}/${MAIN.length}` : `부록`}</span>
+        <span className="pn">{idx + 1} / {MAIN.length}</span>
         <button onClick={() => go(idx + 1)} aria-label="다음">→</button>
         <button onClick={() => setToc((x) => !x)}>목차 (T)</button>
-        <button onClick={() => go(MAIN.length)}>부록 (A)</button>
         <button onClick={() => setNotes((x) => !x)}>노트 (N)</button>
         <button onClick={toggleFs}>전체 화면 (F)</button>
         <a href={SERVICE_URL} target="_blank" rel="noreferrer">서비스 ↗</a>

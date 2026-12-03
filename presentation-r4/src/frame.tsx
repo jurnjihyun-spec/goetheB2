@@ -9,26 +9,24 @@ export const CHAPTERS: Record<string, string> = {
   '03': '프로덕트 개발',
   '04': '사용자 검증 및 개선',
   '05': '결론 및 다음 단계',
-  A: '부록',
 }
 
 export interface Ctx { page: number; total: number; mainTotal: number; go: (i: number) => void }
 
 /** 공통 장표 틀: 챕터 · 헤드라인 · 본문 · 각주 · 페이지 · 진행 막대 */
-export function Frame({ ctx, chapter, hd, children, foot, sub }: { ctx: Ctx; chapter: string; hd: ReactNode; children: ReactNode; foot?: ReactNode; sub?: string }) {
-  const apx = chapter === 'A'
+export function Frame({ ctx, chapter, hd, children, foot }: { ctx: Ctx; chapter: string; hd: ReactNode; children: ReactNode; foot?: ReactNode }) {
   return (
     <div className="slide">
       <div className="top">
-        <span className="no">{apx ? sub : chapter}</span>
-        <span>{apx ? '부록' : CHAPTERS[chapter]}</span>
+        <span className="no">{chapter}</span>
+        <span>{CHAPTERS[chapter]}</span>
         <span className="brand">machbar<i>.</i></span>
       </div>
       <h1 className="hd">{hd}</h1>
       <div className="body">{children}</div>
       {foot && <div className="foot">{foot}</div>}
-      <div className="pg">{apx ? <>부록 <b>{sub}</b></> : <><b>{String(ctx.page).padStart(2, '0')}</b> / {ctx.mainTotal}</>}</div>
-      {!apx && <div className="bar" style={{ width: `${(ctx.page / ctx.mainTotal) * 100}%` }} />}
+      <div className="pg"><b>{String(ctx.page).padStart(2, '0')}</b> / {ctx.mainTotal}</div>
+      {<div className="bar" style={{ width: `${(ctx.page / ctx.mainTotal) * 100}%` }} />}
     </div>
   )
 }

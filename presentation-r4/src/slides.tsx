@@ -2,7 +2,6 @@ import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import QRCode from 'qrcode'
 import { Frame, Tree, Crop, SERVICE_URL, type Ctx, type TNode } from './frame'
 import type { SlideDef } from './App'
-import { APPENDIX } from './appendix'
 
 /* 공통 소품 */
 const Arrow = ({ style }: { style?: CSSProperties }) => <div className="arrow" style={{ fontSize: 34, textAlign: 'center', alignSelf: 'center', ...style }}>→</div>
@@ -107,7 +106,7 @@ function Voice({ q, pain }: { q: ReactNode; pain: string }) {
 function Discovery({ ctx }: { ctx: Ctx }) {
   return (
     <Frame ctx={ctx} chapter="01" hd={<>실제 B2 응시 예정자에게서는<br />학습 진입·수행·관리 단계의 추가 어려움이 발견됨</>}
-      foot="Round 4 초기 1:1 인터뷰 · 실제 인터뷰 내용 재구성 · 이름 익명화 · 전체 발언은 부록 A1">
+      foot="Round 4 초기 1:1 인터뷰 · 실제 인터뷰 내용 재구성 · 이름 익명화">
       <div className="t25" style={{ display: 'flex', alignItems: 'baseline', gap: 18 }}>
         <span className="lab" style={{ margin: 0 }}>검증 대상 변경</span>
         <span className="g">B2 응시 경험자 중심</span><span className="arrow">→</span>
@@ -154,7 +153,7 @@ function IssueTree({ ctx }: { ctx: Ctx }) {
   })
   return (
     <Frame ctx={ctx} chapter="02" hd={<>학습 계획의 활용을 어렵게 하는 요인을<br />학습 진입·수행·관리 단계로 구분함</>}
-      foot="기능이 아니라 학습이 진행되는 순서로 분류함 · 2명의 인터뷰에서 관찰된 어려움으로, 전체 수험생으로 일반화하지 않음 · 상세는 부록 A2">
+      foot="기능이 아니라 학습이 진행되는 순서로 분류함 · 2명의 인터뷰에서 관찰된 어려움으로, 전체 수험생으로 일반화하지 않음">
       <Tree w={1712} h={360} nodes={nodes} edges={edges}
         extra={<>
           <div className="lab" style={{ position: 'absolute', left: 1420, top: -34 }}>근거 (초기 IDI)</div>
@@ -206,7 +205,7 @@ function SolutionTree({ ctx }: { ctx: Ctx }) {
   })
   return (
     <Frame ctx={ctx} chapter="02" hd={<>별도의 학습 자료나 기능을 늘리기보다,<br />공부 계획을 중심으로 학습 과정을 연결하는 방식을 선택함</>}
-      foot="대안 비교는 사용자 검증으로 우열을 확인한 결과가 아니라, 문제와 제약 조건에 따른 기획상의 선택 근거임 · 상세는 부록 A3">
+      foot="대안 비교는 사용자 검증으로 우열을 확인한 결과가 아니라, 문제와 제약 조건에 따른 기획상의 선택 근거임">
       <Tree w={1712} h={510} nodes={nodes} edges={edges}
         extra={<>
           <div className="lab" style={{ position: 'absolute', left: 1100, top: -34 }}>선택 방향과 근거</div>
@@ -281,7 +280,7 @@ function Feature({ lab, pain, dev, fact, img }: { lab: string; pain: ReactNode; 
 function DevEntry({ ctx }: { ctx: Ctx }) {
   return (
     <Frame ctx={ctx} chapter="03" hd={<>전체 모의고사 없이 학습을 시작하고,<br />별도의 어휘 자료 탐색 없이 오늘의 공부를 수행하도록 개선함</>}
-      foot="간편 진단은 공식 CEFR 수준 판정이나 시험 점수 예측이 아님 · 어휘는 Goethe 공식 필수 어휘 목록이 아님 · 상세는 부록 A4·A5">
+      foot="간편 진단은 공식 CEFR 수준 판정이나 시험 점수 예측이 아님 · 어휘는 Goethe 공식 필수 어휘 목록이 아님">
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 72 }}>
         <Feature lab="학습 진입 · 간편 학습 진단"
           pain="모의고사 성적이 없으면 수준에 맞는 계획을 세우기 어려움"
@@ -302,7 +301,7 @@ function DevEntry({ ctx }: { ctx: Ctx }) {
 function DevManage({ ctx }: { ctx: Ctx }) {
   return (
     <Frame ctx={ctx} chapter="03" hd={<>시험일까지 남은 학습량을 파악하고<br />개인 상황에 맞춰 계획을 관리할 수 있도록 개선함</>}
-      foot="진행률 = 완료한 과업의 계획 시간 ÷ 전체 계획 시간. 계획상 예상 시간 기준이며 실력이나 합격 가능성이 아님 · 상세는 부록 A6·A7">
+      foot="진행률 = 완료한 과업의 계획 시간 ÷ 전체 계획 시간. 계획상 예상 시간 기준이며 실력이나 합격 가능성이 아님">
       <div style={{ display: 'grid', gridTemplateColumns: '780px 1fr', gap: 72 }}>
         <div>
           <div className="t30 b p" style={{ paddingBottom: 12, borderBottom: '2px solid var(--t)', marginBottom: 18 }}>전체 학습 진행도</div>
@@ -342,7 +341,7 @@ function Validation({ ctx }: { ctx: Ctx }) {
   )
   return (
     <Frame ctx={ctx} chapter="04" hd={<>어휘 학습에 대한 긍정적 반응과 함께<br />실제 학습 상황을 반영하는 추가 개선 니즈를 발견함</>}
-      foot="재검증 과업 설계: 성적 없이 계획 생성 · 오늘의 어휘 학습 · 공부 시간 변경 시 계획 조정 · 전체 진행 확인. 과업별 성공률·소요 시간은 기록하지 않아 제시하지 않음 · 전체 발언은 부록 A8">
+      foot="재검증 과업 설계: 성적 없이 계획 생성 · 오늘의 어휘 학습 · 공부 시간 변경 시 계획 조정 · 전체 진행 확인. 과업별 성공률·소요 시간은 기록하지 않아 제시하지 않음">
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 80 }}>
         {col('User A · v1 사용 후', <><span className="mark">공부를 쉬는 날도 설정할 수 있으면</span> 좋겠어요. 공부하지 못한 날이 생겼을 때 <span className="mark">남은 공부 계획도 변경할 수 있으면</span> 더 좋을 것 같아요.</>,
           '실제 생활 일정 및 학습 수행 여부를 반영할 필요', '“매일 같은 시간만큼 공부해야 하나요?”라는 질문 — v1의 조정 기능이 잘 드러나지 않음')}
@@ -374,7 +373,7 @@ function IterRow({ who, q, need, kind, feats, img }: { who: string; q: string; n
 function Iteration({ ctx }: { ctx: Ctx }) {
   return (
     <Frame ctx={ctx} chapter="04" hd="사용자 피드백을 반영하여 계획 재조정과 어휘 성취도 확인 기능을 개선함"
-      foot="쉬는 날·남은 과업 처리는 v1에 있던 기능의 사용성·로직 개선이며, 어휘 테스트는 v2 신규 기능 · v1/v2 화면 비교는 부록 A9·A10">
+      foot="쉬는 날·남은 과업 처리는 v1에 있던 기능의 사용성·로직 개선이며, 어휘 테스트는 v2 신규 기능">
       <IterRow who="User A" q="쉬는 날도 설정하고, 공부하지 못한 날이 생기면 남은 계획도 변경하고 싶어요" need="실제 일정과 학습 수행 여부 반영" kind="v1 기능 개선"
         feats={['평일·주말 공부 시간을 따로 설정', '날짜에서 바로 쉬는 날 지정 → 변경 미리 보기', '쉬는 날 과업은 남은 날에 하루 최대 40%까지 재배치', '못한 공부 처리 4가지, 놓친 신규 어휘 포함']}
         img={<><Crop src="dayoff-preview.png" h={268} alt="v2 쉬는 날 지정 후 변경 미리 보기" /><div className="cap" style={{ marginTop: 6 }}>12/8(화)를 쉬는 날로 지정했을 때의 미리 보기</div></>} />
@@ -476,4 +475,3 @@ export const MAIN: SlideDef[] = [
   { C: Conclusion, title: '최종 프로덕트와 결론' },
   { C: NextStep, title: '다음 단계' },
 ]
-export { APPENDIX }
