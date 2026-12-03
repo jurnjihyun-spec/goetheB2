@@ -6,6 +6,7 @@ Goethe-Zertifikat B2 Lesen·Hören 독학 수험생을 위한 실제 수험 경�
 **AIP02 Round 2 발표자료: https://jurnjihyun-spec.github.io/goetheB2/deck/** (소스: [`presentation/`](presentation/))  
 **AIP02 Round 3 발표자료: https://jurnjihyun-spec.github.io/goetheB2/round3/** (소스: [`presentation-r3/`](presentation-r3/))  
 **AIP02 Round 3 개선 기록: [`docs/round3/`](docs/round3/)** (Round 2 상태는 `round2-baseline` 브랜치에 보존)
+**AIP02 Round 4 v1 개선 기록: [`docs/round4/`](docs/round4/)** (Round 3 최종은 `round3-final` 태그에 보존)
 
 > 시험이 얼마 남지 않은 Goethe-Zertifikat B2 독학 수험생이 **무엇을 · 왜 · 어디서** 공부할지 바로 정하고, 그 자리에서 학습을 시작·기록하도록 돕는 웹 서비스.
 > Evidence(실제 수험 경험·공식 정보) → Strategy(규칙 기반 맞춤 계획) → Action(연습·채점·오답 기록)을 하나의 흐름으로 연결한다.
@@ -98,8 +99,10 @@ npm run gen:audio  # (선택) 듣기 대체 음원 재생성 — espeak-ng, ffmp
 
 | 경로 | 화면 | 내용 |
 |---|---|---|
-| `#/` | 오늘 공부 | D-day, 영역별 현재 추정, 오늘 과업·완료율, 우선 학습 Teil, 근거, 유사 후기, 최근 결과, 바로 학습 시작 |
-| `#/plan` | 공부 계획 | 날짜 타임라인(진단/집중/모의/조절), 날짜별 과업, Teil별 배분과 규칙, 완료 기록 |
+| `#/` | 오늘 공부 | D-day, 오늘 과업·완료율, **전체 계획 진행률·영역별 진행률(R4)**, 끝내지 못한 과업 처리(R4), 최근 학습, 바로 학습 시작 |
+| `#/plan` | 공부 계획 | **주차별 로드맵(R4)**, **계획 수정·일정 조정 + 미리보기(R4)**, 날짜별 과업, Teil별 배분과 규칙, 진단 반영, 변경 기록 |
+| `#/diagnosis` | 간편 학습 진단 (R4) | 모의고사 없이 11~15문항으로 먼저 공부할 영역 찾기. 공식 점수·등급 계산 안 함 |
+| `#/notebook` | 단어장 | **B2 어휘 학습(R4, 1,018개 · 오늘의 단어 · 플래시카드 · 간격 복습 · 비교 학습)** / 나만의 단어장 |
 | `#/practice` | 문제 풀기 | Teil별 형식·요구 능력·오답 원인·전략, 실전/학습 모드, 전체 모의고사 |
 | `#/practice/run/:set` | 집중 풀이 화면 | 타이머, 자동 채점, 근거 하이라이트, 오답 이유, 바꿔 말하기, 어휘, 오답 원인 선택 |
 | `#/review` | 오답노트 | 영역·Teil별 정답률, 오답노트 재풀이·원인·메모·해결, 원인 분포, 누적 학습 시간 |

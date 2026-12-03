@@ -142,8 +142,13 @@ export function previewAdjust(state: AppState, patch: AdjustPatch, today = today
     }
   }
   if (goalOf(next) !== goalOf(state)) {
-    const days = Math.ceil(unseen(next).length / goalOf(next))
-    lines.push(`하루 신규 어휘 ${goalOf(state)}개 → ${goalOf(next)}개 (남은 ${unseen(next).length}개를 약 ${days}학습일에 한 번씩)`)
+    const left = unseen(next).length
+    const days = Math.ceil(left / goalOf(next))
+    const studyLeft = after.days.filter((d) => d.phase !== 'off').length
+    const fits = Math.min(left, goalOf(next) * studyLeft)
+    lines.push(days <= studyLeft
+      ? `하루 신규 어휘 ${goalOf(state)}개 → ${goalOf(next)}개 (남은 ${left}개를 약 ${days}학습일 만에 한 번씩 봐요)`
+      : `하루 신규 어휘 ${goalOf(state)}개 → ${goalOf(next)}개 (시험 전 학습일 ${studyLeft}일 동안 남은 ${left}개 중 약 ${fits}개를 처음 봐요)`)
   }
   const pr = patch.profile, cur = state.profile
   if (pr && cur) {
