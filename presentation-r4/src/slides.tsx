@@ -460,6 +460,27 @@ function NextStep({ ctx }: { ctx: Ctx }) {
   )
 }
 
+/* ───────── 14 감사합니다 · 서비스 바로가기 ───────── */
+function Closing({ ctx }: { ctx: Ctx }) {
+  void ctx
+  const qr = useQR()
+  return (
+    <div className="slide">
+      <div style={{ position: 'absolute', left: 120, top: 250 }}>
+        <div style={{ fontSize: 104, fontWeight: 800, letterSpacing: '-0.05em', lineHeight: 1 }}>감사합니다<span className="p">.</span></div>
+        <div style={{ fontSize: 34, fontWeight: 600, marginTop: 40, color: 'var(--g)' }}>machbar — 혼자서도 해낼 수 있으니까</div>
+        <a href={SERVICE_URL} target="_blank" rel="noreferrer" style={{ display: 'inline-block', marginTop: 64, background: 'var(--p)', color: '#fff', textDecoration: 'none', fontSize: 32, fontWeight: 700, padding: '24px 44px' }}>machbar 사이트 바로가기 →</a>
+        <div style={{ fontSize: 26, color: 'var(--g)', marginTop: 22 }}>{SERVICE_URL.replace('https://', '')}</div>
+      </div>
+      <div style={{ position: 'absolute', right: 160, top: 250, width: 360, textAlign: 'center' }}>
+        <div style={{ width: 360, height: 360 }} dangerouslySetInnerHTML={{ __html: qr }} />
+        <div className="cap" style={{ marginTop: 16 }}>휴대폰으로 열기 · 현재 배포 버전 Round 4 v2</div>
+      </div>
+      <div style={{ position: 'absolute', left: 120, right: 120, bottom: 96, borderTop: '1px solid var(--l)', paddingTop: 22, fontSize: 22, color: 'var(--g)', fontWeight: 600 }}>BIT 39기 전지현 &nbsp;|&nbsp; AIP02 Round 4</div>
+    </div>
+  )
+}
+
 export const MAIN: SlideDef[] = [
   { C: Cover, title: '표지' },
   { C: Summary, title: '한 장 요약' },
@@ -474,4 +495,5 @@ export const MAIN: SlideDef[] = [
   { C: Iteration, title: '반복 개선 (v2)' },
   { C: Conclusion, title: '최종 프로덕트와 결론' },
   { C: NextStep, title: '다음 단계' },
+  { C: Closing, title: '감사합니다 · 서비스 바로가기' },
 ]

@@ -6,14 +6,12 @@ import { NOTES } from './notes'
 
 export type SlideDef = { C: FC<{ ctx: Ctx }>; title: string }
 const SLIDES: SlideDef[] = [...MAIN]
-const KEY = 'machbar-r4-deck:page'
 const label = (i: number) => (i < MAIN.length ? String(i + 1).padStart(2, '0') : `A${i - MAIN.length + 1}`)
 
 function readIndex(): number {
   const h = parseInt(window.location.hash.replace('#', ''), 10)
-  if (!Number.isNaN(h)) return Math.min(SLIDES.length - 1, Math.max(0, h - 1))
-  const s = parseInt(localStorage.getItem(KEY) ?? '', 10)
-  return Number.isNaN(s) ? 0 : Math.min(SLIDES.length - 1, Math.max(0, s))
+  // 주소에 #번호가 없으면 항상 표지부터 시작 (새로고침은 #번호로 유지)
+  return Number.isNaN(h) ? 0 : Math.min(SLIDES.length - 1, Math.max(0, h - 1))
 }
 const toggleFs = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.())
 
@@ -29,7 +27,6 @@ export default function App() {
 
   useEffect(() => {
     if (printMode) return
-    localStorage.setItem(KEY, String(idx))
     const want = `#${idx + 1}`
     if (window.location.hash !== want) history.replaceState(null, '', want)
     document.title = `${label(idx)}. ${SLIDES[idx].title} · machbar AIP02 Round 4`
