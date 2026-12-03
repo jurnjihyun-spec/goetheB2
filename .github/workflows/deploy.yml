@@ -38,6 +38,12 @@ jobs:
           npm ci
           npm run build
           cp -r dist ../dist/round3
+      - name: Build presentation (AIP02 Round 4 deck)
+        run: |
+          cd presentation-r4
+          npm ci
+          npm run build
+          cp -r dist ../dist/round4
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
